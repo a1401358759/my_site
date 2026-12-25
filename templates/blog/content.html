@@ -1,5 +1,4 @@
 {% extends "blog/base.html" %}
-{% load custom_markdown %}
 {% block title %}
   杨学峰博客 | {{ article.title }}
 {% endblock %}
@@ -62,15 +61,11 @@
   </div>
 
   <div>
-    {% if article.get_before_article %}
-      {% with before=article.get_before_article %}
-        <p><span style="color:#666;">上一篇：</span><a href="{{ before.get_absolute_url }}">{{ before.title }}</a></p>
-      {% endwith %}
+    {% if before_article %}
+      <p><span style="color:#666;">上一篇：</span><a href="{{ before_article.get_absolute_url }}">{{ before_article.title }}</a></p>
     {% endif %}
-    {% if article.get_after_article %}
-      {% with after=article.get_after_article %}
-        <p><span style="color:#666;">下一篇：</span><a href="{{ after.get_absolute_url }}">{{ after.title }}</a></p>
-      {% endwith %}
+    {% if after_article %}
+      <p><span style="color:#666;">下一篇：</span><a href="{{ after_article.get_absolute_url }}">{{ after_article.title }}</a></p>
     {% endif %}
   </div>
 
@@ -91,7 +86,7 @@
     {% include "blog/comment_list.html" %}
   </div>
 
-  <script type="text/javascript" src="/static/js/comments.js"></script>
+  <script type="text/javascript" src="/static/js/comments.js?v=emoji-3"></script>
   <script src="/static/js/jquery.sticky.js"></script>
   <script>
     $('img:not(.vsmile-icons img)').zoomify(); // Default settings

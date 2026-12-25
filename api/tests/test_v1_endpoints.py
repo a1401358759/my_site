@@ -47,7 +47,7 @@ class V1ApiTests(TestCase):
         article_ids = [item['blog_id'] for item in payload['articles']]
         self.assertEqual(article_ids, [april_article.id])
 
-    def test_home_feed_returns_raw_content_for_frontend_render(self):
+    def test_home_feed_returns_summary_without_full_content(self):
         markdown_content = '### 标题\n\n```python\nprint("hi")\n```\n\n正文段落'
         article = self._create_article('Markdown Post', datetime(2024, 4, 10, 12, 0, 0), content=markdown_content)
 
@@ -59,9 +59,10 @@ class V1ApiTests(TestCase):
         payload = response.json()
         self.assertEqual(payload['code'], 0)
         article_item = next(item for item in payload['articles'] if item['blog_id'] == article.id)
-        self.assertIn('content', article_item)
+        self.assertIn('summary', article_item)
         self.assertIn('editor', article_item)
-        self.assertEqual(article_item['content'], markdown_content)
+        self.assertNotIn('content', article_item)
+        self.assertTrue(article_item['summary'])
         self.assertEqual(article_item['editor'], EditorKind.Markdown)
         self.assertNotIn('summary_html', article_item)
 
@@ -96,12 +97,37 @@ class V1ApiTests(TestCase):
         self.assertEqual(payload['article']['editor'], EditorKind.Markdown)
         self.assertNotIn('content_html', payload['article'])
 
+    def test_blog_list_sanitizes_rich_text(self):
+        self._create_article(
+            'Legacy Rich Post',
+            datetime(2024, 4, 12, 12, 0, 0),
+            content='<p>正文</p><script>alert(1)</script>',
+            editor=EditorKind.RichText,
+        )
+        response = self.client.get('/api/mysite/blog-list/')
+        content = response.json()['blog_list'][0]['content']
+        self.assertIn('正文', content)
+        self.assertNotIn('<script>', content)
+
+    def test_article_detail_sanitizes_rich_text(self):
+        article = self._create_article(
+            'Rich Post',
+            datetime(2024, 4, 12, 12, 0, 0),
+            content='<p style="color:#ff0000">正文</p><script>alert(1)</script>',
+            editor=EditorKind.RichText,
+        )
+
+        response = self.client.get(f'/api/mysite/v1/articles/{article.id}/')
+        content = response.json()['article']['content']
+        self.assertIn('color:#ff0000', content)
+        self.assertNotIn('<script>', content)
+
     def test_comments_v1_endpoint_supports_create_and_list(self):
         article = self._create_article('Comment Target', datetime(2024, 6, 1, 12, 0, 0))
         target = f'/articles/{article.id}'
 
-        with patch('api.views.get_location_by_ip', return_value=('中国', '北京', '北京'), create=True), patch(
-            'api.views.send_email_task', create=True
+        with patch('article.comments.get_location_by_ip', return_value=('中国', '北京', '北京')), patch(
+            'article.comments.send_email_task'
         ):
             create_response = self.client.post('/api/mysite/v1/comments/', {
                 'nickname': '访客A',

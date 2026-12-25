@@ -1,4 +1,4 @@
-> 当前项目所使用环境：Python3.6.8，Django3.1
+> 当前项目所使用环境：Python 3.14.11，Django 6.1.4
 
 # 项目介绍
 
@@ -11,7 +11,7 @@
 ##### 1. 未使用Django-admin，自己手写的管理后台, 用于文章、友链和背景音乐等的在线管理
 ##### 2. 实现文章按年月、标签和分类归档
 ##### 3. 实现文章标签云功能
-##### 4. 采用第三方评论插件: [Gitalk](https://github.com/gitalk/gitalk)
+##### 4. 使用站内评论，支持回复和邮件通知
 ##### 5. 实现文章阅读量统计，12小时内连续访问的IP只记录一次
 ##### 6. 后台引入wangEditor富文本编辑器和editor.md Markdown编辑器，前端使用prism.js进行代码高亮
 ##### 7. Celery + Redis + Supervisor进行异步任务和定时任务的启动和进程管理
@@ -52,16 +52,18 @@ git clone https://github.com/a1401358759/my_site.git
 mkdir logs  # 用来存储项目日志
 ```
 
-4. 新建`local_settings.py`用来覆盖`settings.py`里面的数据库配置
+4. 复制环境变量示例，并填写数据库、密钥和第三方账号
 
 ```bash
-cp -r my_site/local_settings.py.template local_settings.py
+cp .env.example .env
 ```
+
+本地开发可以保持 `DEBUG=True`。`DEBUG=False` 时必须设置 `DJANGO_SECRET_KEY`。Django 缓存使用 Redis 的 2 号库。
 
 5. 进入数据库创建数据库
 
 ```bash
-CREATE DATABASE `my-site` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE `my_site` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 ```
 
 6. 同步数据库
@@ -91,43 +93,27 @@ python3 manage.py runserver
 
 正常情况下，经过以上步骤，就可以通过 `127.0.0.1:8000` 来访问博客首页了，通过  `127.0.0.1:8000/manager` 访问管理端
 
-以上步骤是在本地进行项目测试访问，在线上正式部署还需要安装Nginx、uwsgi、supervisor等。
+以上步骤是在本地进行项目测试访问。线上可以用 Docker Compose 部署，配置见 `docker-compose.yml` 和 `etc/blog.conf`。容器内由 gunicorn 提供服务，supervisor 负责启动 gunicorn 和 Celery。
 
 ```bash
-sudo apt-get install nginx  # 安装Nginx
-sudo pip3 install uwsgi  # 安装uwsgi
-sudo apt-get install supervisor  # 安装supervisor
+docker compose up -d --build
 ```
 
-1. 复制项目根目录下 `etc/blog.conf` 到 `/etc/nginx/conf.d/` 文件夹下，然后自行修改 `blog.conf` 里面的相关配置
+如果不用 Docker，需要安装 Nginx 和 supervisor，并用 gunicorn 启动：
 
 ```bash
-cp -r etc/blog.conf /etc/nginx/conf.d/blog.conf
-```
-
-2. 启动uwsgi
-
-```bash
-uwsgi -i etc/uwsgi.ini
-```
-
-3. 启动redis-server
-
-```bash
-redis-server &  # 此种方法启动redis-server可能有安全隐患，建议使用conf文件启动，具体办法请自行Google
-```
-
-4. 使用supervisor启动celery
-
-```bash
+sudo apt-get install nginx supervisor
+gunicorn my_site.wsgi -c gunicorn.py
 supervisord -c supervisor.conf
 ```
+
+把项目根目录下的 `etc/blog.conf` 复制到 Nginx 配置目录，并按实际域名和证书路径修改。
 
 # 注意事项
 
 1. 本文档可能尚有遗漏或者不当之处，如遇问题造成困惑请尽量自行处理或者联系作者，敬请谅解。
 2. 本人自己项目目录在 `/home/data/venv/my_site/my_site` 下，如有不同，请自行修改项目代码中出现此地址之处，另：`venv` 是本人统一的项目文件夹，第一个 `my_site` 是项目的virtualenv环境，第二个 `my_site` 是项目根目录。
-3. 项目中涉及到的配置文件，如七牛云的 `access_key` 和 `secret_key`，以及leancloud账号的配置，烦请自行注册账号修改，否则侵权必究。
+3. 七牛云、邮箱授权码和百度推送 token 通过环境变量配置，不要写进代码。`BAIDU_PUSH_TOKEN` 为空时不会推送。上传图片不能大于 5MB。
 
 # 捐赠
 

@@ -1,4 +1,3 @@
-# from django.contrib import admin
 from django.urls import include, path
 from django.conf import settings
 from django.conf.urls.static import static
@@ -8,7 +7,6 @@ from article import views
 
 
 urlpatterns = [
-    # url('admin/', include(admin.site.urls)),
     path('manager/', include("manager.urls")),
     path('api/mysite/', include("api.urls")),
     path('', views.home, name="home"),  # 主页
@@ -16,7 +14,6 @@ urlpatterns = [
     path('message/', views.message, name="message"),  # 留言
     path('links/', views.links, name="links"),  # 友情链接
     path('archive/', views.archive, name="archive"),  # 归档
-    path('feed/', views.RSSFeed(), name="RSS"),  # rss订阅
     path('search/', views.blog_search, name="search"),  # 按文章标题搜索
     path('article/<int:year>/<int:month>/<int:day>/<int:id>/', views.detail, name="detail"),  # 每篇文章
     path('article/<int:year>/<int:month>/', views.archive_month, name="archive_month"),  # 按月归档

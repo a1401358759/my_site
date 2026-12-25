@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 
+import os
 import smtplib
 from email.mime.text import MIMEText
-from email.mime.application import MIMEApplication
-from email.mime.multipart import MIMEMultipart
+
+from django.utils.html import escape
 
 
 class MailTemplate(object):
@@ -51,38 +52,27 @@ class MailTemplate(object):
     '''
 
 
+def render_mail(template, **kwargs):
+    safe = {
+        key: escape(value) if isinstance(value, str) else value
+        for key, value in kwargs.items()
+    }
+    return template.format(**safe)
+
+
 class SendEmailClient(object):
 
     def __init__(self):
         self.mail_host = 'smtp.qq.com'  # 邮件服务器
         self.send_user = 'yxfblog@qq.com'  # 发送方信息
         self.sender = 'yxfblog@qq.com'  # 发送方邮箱
-        self.mail_pass = 'xeaxnhwlgdchiaee'  # 邮箱密码或授权码
+        self.mail_pass = os.getenv('MAIL_PASSWORD', '')  # 邮箱密码或授权码
 
-    def send_email(self, subject, receivers, mail_body, filepath=None):
-        """
-        subject: str 邮件主题，
-        receivers: list 邮件接收人，
-        mail_body: html 邮件内容
-        """
-        if filepath:
-            message = MIMEMultipart()
-            # 构建正文
-            part_text = MIMEText(mail_body, _subtype='html', _charset='utf-8')
-            # 把正文加到邮件体里面去
-            message.attach(part_text)
-            # 构建邮件附件
-            part_attach = MIMEApplication(open(filepath, 'rb').read())  # 打开附件
-            filename = filepath.split("/")[-1]
-            part_attach.add_header('Content-Disposition', 'attachment', filename=filename)  # 为附件命名
-            message.attach(part_attach)  # 添加附件
-        else:
-            message = MIMEText(mail_body, _subtype='html', _charset='utf-8')  # 邮件内容
-
-        message['Subject'] = subject  # 邮件主题
-        message['From'] = self.send_user  # 发送方信息
-        message['To'] = ','.join(receivers)  # 接受方信息
-        # 登录并发送邮件
+    def send_email(self, subject, receivers, mail_body):
+        message = MIMEText(mail_body, _subtype='html', _charset='utf-8')
+        message['Subject'] = subject
+        message['From'] = self.send_user
+        message['To'] = ','.join(receivers)
         try:
             smtpObj = smtplib.SMTP_SSL(self.mail_host, 465, timeout=10)
             smtpObj.login(self.sender, self.mail_pass)

@@ -11,4 +11,4 @@ pidfile = "logs/gunicorn.pid"
 timeout = 300  # 5分钟超时，上传文件超时问题
 backlog = 10240
 limit_request_fields = 32768  # 最大值32768, 头的key个数
-limit_request_field_size = 0  # 头大小，0为不限
+limit_request_field_size = 8190  # 单个请求头大小，单位字节；gunicorn 默认值

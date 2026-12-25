@@ -26,3 +26,18 @@
 <script src="/static/manager/js/jquery.core.js"></script>
 <script src="/static/manager/js/jquery.app.js"></script>
 <script src="/static/manager/js/main.js"></script>
+<script>
+(function () {
+  function csrfToken() {
+    var match = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+    return match ? decodeURIComponent(match[1]) : '';
+  }
+  if (window.jQuery) {
+    jQuery(document).ajaxSend(function (event, xhr, settings) {
+      if (!/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type)) {
+        xhr.setRequestHeader('X-CSRFToken', csrfToken());
+      }
+    });
+  }
+})();
+</script>

@@ -2,7 +2,6 @@
 
 import urllib.parse
 from datetime import datetime
-from django.core.cache import cache
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login, authenticate, logout
@@ -21,10 +20,63 @@ from article.models import (
     Music, Author, OwnerMessage, Tag
 )
 from article.constants import EditorKind, BlogStatus, CarouselImgType
+from article.backends import clear_article_caches, clear_cache
 from manager.forms import (
     SearchBlogForm, AddFriendLinkForm, OperateOwnMessageForm, LoginForm, AddAuthorForm,
     AddMusicForm, AddCarouselForm, OperateBlogForm, ChangePasswordForm, UpdateBlogStatusForm
 )
+
+
+def _delete_items(request, model, cache_keys=()):
+    item_ids = request.POST.getlist('item_ids')
+    if not item_ids:
+        return http_response(request, statuscode=ERRORCODE.PARAM_ERROR, msg='参数错误')
+    try:
+        model.objects.filter(id__in=item_ids).delete()
+        if cache_keys:
+            clear_cache(*cache_keys)
+        return http_response(request, statuscode=ERRORCODE.SUCCESS)
+    except Exception as e:
+        return http_response(request, statuscode=ERRORCODE.FAILED, msg='删除失败: %s' % e)
+
+
+def _named_list(request, queryset, template, active, extra=None):
+    name = request.GET.get('name')
+    if name:
+        queryset = queryset.filter(name__icontains=name)
+    rows, total = paginate(queryset.order_by('-id'), request.GET.get('page') or 1)
+    context = {
+        'active_classes': ['.blog', active],
+        'params': request.GET,
+        'data_list': rows,
+        'total': total,
+        'name': name,
+    }
+    if extra:
+        context.update(extra)
+    return render(request, template, context)
+
+
+def _save_named(request, model, list_name, cache_key):
+    item_id = request.POST.get('item_id')
+    try:
+        if not item_id:
+            model.objects.create(name=request.POST.get('name'))
+            messages.success(request, '添加成功')
+        else:
+            model.objects.filter(id=item_id).update(name=request.POST.get('name'))
+            messages.success(request, '编辑成功')
+        clear_cache(cache_key)
+        return HttpResponseRedirect(reverse(list_name))
+    except Exception as e:
+        messages.error(request, '操作失败: %s' % e)
+        return HttpResponseRedirect(reverse(list_name))
+
+
+def _safe_back_url(url):
+    if url and url.startswith('/') and not url.startswith('//') and '\\' not in url:
+        return url
+    return reverse('blog_list')
 
 
 def login_view(request):
@@ -33,9 +85,7 @@ def login_view(request):
     :param request:
     :return:
     """
-    back_url = request.parameters.get('back_url')
-    if not back_url:
-        back_url = reverse('blog_list')
+    back_url = _safe_back_url(request.parameters.get('back_url'))
     user_info = request.session.get('user_info')
     if user_info:
         return HttpResponseRedirect(back_url)
@@ -110,7 +160,7 @@ def blog_list_view(request):
     if title:
         query &= (Q(title__icontains=title) | Q(classification__name=title) | Q(tags__name=title))
 
-    blogs = Article.objects.select_related().filter(query).order_by("-id")
+    blogs = Article.objects.select_related('classification').prefetch_related('tags').filter(query).order_by("-id")
     blog_list, total = paginate(
         blogs,
         request.GET.get('page') or 1
@@ -162,8 +212,7 @@ def blog_create_view(request):
             tags = request.POST.getlist('tags')
             article.set_tags(tags)
             messages.success(request, '添加成功')
-            cache.delete_pattern("tmp_articles")  # 清除缓存
-            cache.delete_pattern("tmp_archive")  # 清除缓存
+            clear_article_caches()
             return HttpResponseRedirect(reverse('blog_list'))
         except Exception as ex:
             messages.warning(request, ex)
@@ -219,8 +268,7 @@ def blog_edit_view(request, item_id):
                 last_update=datetime.now()
             )
             messages.success(request, '修改成功')
-            cache.delete_pattern("tmp_articles")  # 清除缓存
-            cache.delete_pattern("tmp_archive")  # 清除缓存
+            clear_article_caches()
             return HttpResponseRedirect(reverse('blog_list'))
         except Exception as ex:
             messages.warning(request, ex)
@@ -238,8 +286,7 @@ def blog_del_view(request):
 
     try:
         Article.objects.filter(id__in=item_ids).delete()
-        cache.delete_pattern("tmp_articles")  # 清除缓存
-        cache.delete_pattern("tmp_archive")  # 清除缓存
+        clear_article_caches()
         return http_response(request, statuscode=ERRORCODE.SUCCESS)
     except Exception as e:
         return http_response(request, statuscode=ERRORCODE.FAILED, msg='删除失败: %s' % e)
@@ -260,8 +307,7 @@ def blog_update_status_view(request):
     try:
         if Article.objects.filter(id=blog_id).update(status=status) <= 0:
             return http_response(request, statuscode=ERRORCODE.NOT_FOUND)
-        cache.delete_pattern("tmp_articles")  # 清除缓存
-        cache.delete_pattern("tmp_archive")  # 清除缓存
+        clear_article_caches()
         return http_response(request, statuscode=ERRORCODE.SUCCESS)
     except Exception as e:
         return http_response(request, statuscode=ERRORCODE.FAILED, msg='失败: %s' % e)
@@ -274,24 +320,7 @@ def friend_link_list_view(request):
     :param request:
     :return:
     """
-    query = Q()
-    name = request.GET.get('name')
-    if name:
-        query &= Q(name__icontains=name)
-
-    links = Links.objects.filter(query).order_by("-id")
-    link_list, total = paginate(
-        links,
-        request.GET.get('page') or 1
-    )
-
-    return render(request, 'manager/link_list.html', {
-        "active_classes": ['.blog', '.link_list'],
-        "params": request.GET,
-        "data_list": link_list,
-        "total": total,
-        "name": name
-    })
+    return _named_list(request, Links.objects.all(), 'manager/link_list.html', '.link_list')
 
 
 @login_required
@@ -322,7 +351,7 @@ def add_friend_link_view(request):
                 desc=form.cleaned_data.get('desc'),
             )
             messages.success(request, '编辑成功')
-        cache.delete_pattern('tmp_links')  # 清除缓存
+        clear_cache('tmp_links')  # 清除缓存
         return HttpResponseRedirect(reverse('friend_link_list'))
     except Exception as e:
         messages.error(request, '操作失败: %s' % e)
@@ -334,16 +363,7 @@ def del_friend_link_view(request):
     """
     删除友情链接
     """
-    item_ids = request.POST.getlist('item_ids')
-    if not item_ids:
-        return http_response(request, statuscode=ERRORCODE.PARAM_ERROR, msg='参数错误')
-
-    try:
-        Links.objects.filter(id__in=item_ids).delete()
-        cache.delete_pattern('tmp_links')  # 清除缓存
-        return http_response(request, statuscode=ERRORCODE.SUCCESS)
-    except Exception as e:
-        return http_response(request, statuscode=ERRORCODE.FAILED, msg='删除失败: %s' % e)
+    return _delete_items(request, Links, ('tmp_links',))
 
 
 @login_required
@@ -353,24 +373,7 @@ def author_list_view(request):
     :param request:
     :return:
     """
-    query = Q()
-    name = request.GET.get('name')
-    if name:
-        query &= Q(name__icontains=name)
-
-    authors = Author.objects.filter(query).order_by("-id")
-    author_list, total = paginate(
-        authors,
-        request.GET.get('page') or 1
-    )
-
-    return render(request, 'manager/author_list.html', {
-        "active_classes": ['.blog', '.author_list'],
-        "params": request.GET,
-        "data_list": author_list,
-        "total": total,
-        "name": name
-    })
+    return _named_list(request, Author.objects.all(), 'manager/author_list.html', '.author_list')
 
 
 @login_required
@@ -410,15 +413,7 @@ def del_author_view(request):
     """
     删除作者
     """
-    item_ids = request.POST.getlist('item_ids')
-    if not item_ids:
-        return http_response(request, statuscode=ERRORCODE.PARAM_ERROR, msg='参数错误')
-
-    try:
-        Author.objects.filter(id__in=item_ids).delete()
-        return http_response(request, statuscode=ERRORCODE.SUCCESS)
-    except Exception as e:
-        return http_response(request, statuscode=ERRORCODE.FAILED, msg='删除失败: %s' % e)
+    return _delete_items(request, Author)
 
 
 @login_required
@@ -428,24 +423,9 @@ def classification_list_view(request):
     :param request:
     :return:
     """
-    query = Q()
-    name = request.GET.get('name')
-    if name:
-        query &= Q(name__icontains=name)
-
-    classifications = Classification.objects.filter(query).order_by("-id")
-    classification_list, total = paginate(
-        classifications,
-        request.GET.get('page') or 1
+    return _named_list(
+        request, Classification.objects.all(), 'manager/classification_list.html', '.classification_list'
     )
-
-    return render(request, 'manager/classification_list.html', {
-        "active_classes": ['.blog', '.classification_list'],
-        "params": request.GET,
-        "data_list": classification_list,
-        "total": total,
-        "name": name
-    })
 
 
 @login_required
@@ -453,19 +433,7 @@ def add_classification_view(request):
     """
     添加文章分类
     """
-    item_id = request.POST.get('item_id')
-    try:
-        if not item_id:
-            Classification.objects.create(name=request.POST.get('name'))
-            messages.success(request, '添加成功')
-        else:
-            Classification.objects.filter(id=item_id).update(name=request.POST.get('name'))
-            messages.success(request, '编辑成功')
-        cache.delete_pattern('tmp_classification')  # 清除缓存
-        return HttpResponseRedirect(reverse('classification_list'))
-    except Exception as e:
-        messages.error(request, '操作失败: %s' % e)
-        return HttpResponseRedirect(reverse('classification_list'))
+    return _save_named(request, Classification, 'classification_list', 'tmp_classification')
 
 
 @login_required
@@ -473,16 +441,7 @@ def del_classification_view(request):
     """
     删除文章分类
     """
-    item_ids = request.POST.getlist('item_ids')
-    if not item_ids:
-        return http_response(request, statuscode=ERRORCODE.PARAM_ERROR, msg='参数错误')
-
-    try:
-        Classification.objects.filter(id__in=item_ids).delete()
-        cache.delete_pattern('tmp_classification')  # 清除缓存
-        return http_response(request, statuscode=ERRORCODE.SUCCESS)
-    except Exception as e:
-        return http_response(request, statuscode=ERRORCODE.FAILED, msg='删除失败: %s' % e)
+    return _delete_items(request, Classification, ('tmp_classification',))
 
 
 @login_required
@@ -492,24 +451,7 @@ def tag_list_view(request):
     :param request:
     :return:
     """
-    query = Q()
-    name = request.GET.get('name')
-    if name:
-        query &= Q(name__icontains=name)
-
-    tags = Tag.objects.filter(query).order_by("-id")
-    tag_list, total = paginate(
-        tags,
-        request.GET.get('page') or 1
-    )
-
-    return render(request, 'manager/tag_list.html', {
-        "active_classes": ['.blog', '.tag_list'],
-        "params": request.GET,
-        "data_list": tag_list,
-        "total": total,
-        "name": name
-    })
+    return _named_list(request, Tag.objects.all(), 'manager/tag_list.html', '.tag_list')
 
 
 @login_required
@@ -517,19 +459,7 @@ def add_tag_view(request):
     """
     添加文章标签
     """
-    item_id = request.POST.get('item_id')
-    try:
-        if not item_id:
-            Tag.objects.create(name=request.POST.get('name'))
-            messages.success(request, '添加成功')
-        else:
-            Tag.objects.filter(id=item_id).update(name=request.POST.get('name'))
-            messages.success(request, '编辑成功')
-        cache.delete_pattern('tmp_tags')  # 清除缓存
-        return HttpResponseRedirect(reverse('tag_list'))
-    except Exception as e:
-        messages.error(request, '操作失败: %s' % e)
-        return HttpResponseRedirect(reverse('tag_list'))
+    return _save_named(request, Tag, 'tag_list', 'tmp_tags')
 
 
 @login_required
@@ -537,16 +467,7 @@ def del_tag_view(request):
     """
     删除文章标签
     """
-    item_ids = request.POST.getlist('item_ids')
-    if not item_ids:
-        return http_response(request, statuscode=ERRORCODE.PARAM_ERROR, msg='参数错误')
-
-    try:
-        Tag.objects.filter(id__in=item_ids).delete()
-        cache.delete_pattern('tmp_tags')  # 清除缓存
-        return http_response(request, statuscode=ERRORCODE.SUCCESS)
-    except Exception as e:
-        return http_response(request, statuscode=ERRORCODE.FAILED, msg='删除失败: %s' % e)
+    return _delete_items(request, Tag, ('tmp_tags',))
 
 
 @login_required
@@ -556,24 +477,7 @@ def music_list_view(request):
     :param request:
     :return:
     """
-    query = Q()
-    name = request.GET.get('name')
-    if name:
-        query &= Q(name__icontains=name)
-
-    musics = Music.objects.filter(query).order_by("-id")
-    music_list, total = paginate(
-        musics,
-        request.GET.get('page') or 1
-    )
-
-    return render(request, 'manager/music_list.html', {
-        "active_classes": ['.blog', '.music_list'],
-        "params": request.GET,
-        "data_list": music_list,
-        "total": total,
-        "name": name
-    })
+    return _named_list(request, Music.objects.all(), 'manager/music_list.html', '.music_list')
 
 
 @login_required
@@ -593,7 +497,7 @@ def add_music_view(request):
             artist=form.cleaned_data.get('artist'),
         )
         messages.success(request, '添加成功')
-        cache.delete_pattern('tmp_musics')  # 清除缓存
+        clear_cache('tmp_musics')  # 清除缓存
         return HttpResponseRedirect(reverse('music_list'))
     except Exception as e:
         messages.error(request, '添加失败: %s' % e)
@@ -605,16 +509,7 @@ def del_music_view(request):
     """
     删除背景音乐
     """
-    item_ids = request.POST.getlist('item_ids')
-    if not item_ids:
-        return http_response(request, statuscode=ERRORCODE.PARAM_ERROR, msg='参数错误')
-
-    try:
-        Music.objects.filter(id__in=item_ids).delete()
-        cache.delete_pattern('tmp_musics')  # 清除缓存
-        return http_response(request, statuscode=ERRORCODE.SUCCESS)
-    except Exception as e:
-        return http_response(request, statuscode=ERRORCODE.FAILED, msg='删除失败: %s' % e)
+    return _delete_items(request, Music, ('tmp_musics',))
 
 
 @login_required
@@ -624,25 +519,13 @@ def carousel_list_view(request):
     :param request:
     :return:
     """
-    query = Q()
-    name = request.GET.get('name')
-    if name:
-        query &= Q(name__icontains=name)
-
-    carousels = CarouselImg.objects.filter(query).order_by("-id")
-    carousel_list, total = paginate(
-        carousels,
-        request.GET.get('page') or 1
+    return _named_list(
+        request,
+        CarouselImg.objects.all(),
+        'manager/carousel_list.html',
+        '.carousel_list',
+        {'image_types': CarouselImgType.CHOICES},
     )
-
-    return render(request, 'manager/carousel_list.html', {
-        "active_classes": ['.blog', '.carousel_list'],
-        "params": request.GET,
-        "data_list": carousel_list,
-        "total": total,
-        "name": name,
-        "image_types": CarouselImgType.CHOICES
-    })
 
 
 @login_required
@@ -685,9 +568,9 @@ def add_carousel_view(request):
             CarouselImg.objects.filter(id=edit_id).update(**data)
             messages.success(request, '编辑成功')
         if img_type == CarouselImgType.BANNER:
-            cache.delete_pattern('tmp_carouse_imgs')  # 清除缓存
+            clear_cache('tmp_carouse_imgs')  # 清除缓存
         elif img_type == CarouselImgType.ADS:
-            cache.delete_pattern('tmp_ads_imgs')  # 清除缓存
+            clear_cache('tmp_ads_imgs')  # 清除缓存
         return HttpResponseRedirect(reverse('carousel_list'))
     except Exception as e:
         messages.error(request, '操作失败: %s' % e)
@@ -699,17 +582,7 @@ def del_carousel_view(request):
     """
     删除轮播图片
     """
-    item_ids = request.POST.getlist('item_ids')
-    if not item_ids:
-        return http_response(request, statuscode=ERRORCODE.PARAM_ERROR, msg='参数错误')
-
-    try:
-        CarouselImg.objects.filter(id__in=item_ids).delete()
-        cache.delete_pattern('tmp_carouse_imgs')  # 清除缓存
-        cache.delete_pattern('tmp_ads_imgs')
-        return http_response(request, statuscode=ERRORCODE.SUCCESS)
-    except Exception as e:
-        return http_response(request, statuscode=ERRORCODE.FAILED, msg='删除失败: %s' % e)
+    return _delete_items(request, CarouselImg, ('tmp_carouse_imgs', 'tmp_ads_imgs'))
 
 
 @login_required
@@ -806,15 +679,7 @@ def del_ownmessage_view(request):
     """
     删除主人寄语
     """
-    item_ids = request.POST.getlist('item_ids')
-    if not item_ids:
-        return http_response(request, statuscode=ERRORCODE.PARAM_ERROR, msg='参数错误')
-
-    try:
-        OwnerMessage.objects.filter(id__in=item_ids).delete()
-        return http_response(request, statuscode=ERRORCODE.SUCCESS)
-    except Exception as e:
-        return http_response(request, statuscode=ERRORCODE.FAILED, msg='删除失败: %s' % e)
+    return _delete_items(request, OwnerMessage)
 
 
 @login_required
@@ -823,7 +688,7 @@ def clear_caches_view(request):
     清除全部缓存
     """
     try:
-        cache.delete_pattern("tmp_*")
+        clear_cache('tmp_*')
         return http_response(request, statuscode=ERRORCODE.SUCCESS)
     except Exception as exp:
         return http_response(request, statuscode=ERRORCODE.FAILED, msg=exp)

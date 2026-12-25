@@ -19,7 +19,7 @@
     <div>
       {% if own_message %}
         {% if own_message.editor == 1 %}
-          {{ own_message.message|safe }}
+          {{ own_message.message|sanitize_html }}
         {% elif own_message.editor == 2 %}
           {{ own_message.message|markdown_to_html }}
         {% endif %}
@@ -36,7 +36,7 @@
   {% include "blog/comment_list.html" %}
 </div>
 
-<script type="text/javascript" src="/static/js/comments.js"></script>
+<script type="text/javascript" src="/static/js/comments.js?v=emoji-3"></script>
 {% endblock %}
 
 {% block side %}
