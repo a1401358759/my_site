@@ -36,7 +36,9 @@ def serialize_comments(comments, include_location=False):
     comment_list = []
     for item in comments:
         email = (item.user.email or '').strip().lower()
-        avatar_hash = hashlib.md5(email.encode('utf-8')).hexdigest() if email else ''
+        nickname = (item.user.nickname or '').strip()
+        avatar_seed = f'{email}|{nickname}' if email else nickname
+        avatar_hash = hashlib.md5(avatar_seed.encode('utf-8')).hexdigest() if avatar_seed else ''
         row = {
             'comment_id': item.id,
             'anchor': item.anchor,
