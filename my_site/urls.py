@@ -1,7 +1,5 @@
-from django.urls import include, path
-from django.conf import settings
-from django.conf.urls.static import static
-from django.contrib.staticfiles.urls import staticfiles_urlpatterns
+from django.urls import include, path, re_path
+from django.contrib.staticfiles import views as static_views
 
 from article import views
 
@@ -26,7 +24,8 @@ urlpatterns = [
     path('upload-rich/', views.upload_rich_file, name='upload_rich_file'),
     path('add-comments/', views.add_comments_view, name='add_comments'),
     path('get-comments/', views.get_comments_view, name='get_comments'),
-] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
-urlpatterns += staticfiles_urlpatterns()
+    # 静态文件在镜像里，生产环境由 Django 从 STATIC_ROOT 提供
+    re_path(r'^static/(?P<path>.*)$', static_views.serve, {'insecure': True}),
+]
 
 handler404 = views.page_not_found

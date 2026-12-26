@@ -68,7 +68,6 @@ services:
     volumes:
       - ./etc/blog.conf:/etc/nginx/conf.d/blog.conf
       - ./cert:/etc/nginx/cert
-      - ./static:/app/static:ro
     depends_on:
       - my_site
 

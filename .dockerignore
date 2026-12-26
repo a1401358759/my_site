@@ -18,7 +18,6 @@ cert
 cert/*
 !cert/.empty
 docs
-static
 docker-compose.yml
 dump.rdb
 .qiniu_pythonsdk_hostscache.json
