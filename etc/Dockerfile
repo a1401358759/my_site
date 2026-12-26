@@ -6,6 +6,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# 使用国内 Alpine 镜像源
+RUN sed -i -E 's#https://(cdn|dl-cdn)\.alpinelinux\.org/(alpine/)?#https://mirrors.aliyun.com/alpine/#g' /etc/apk/repositories
+
 FROM base AS builder
 
 RUN apk add --no-cache build-base pkgconf mariadb-dev
