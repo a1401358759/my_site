@@ -15,7 +15,7 @@ from utils.common import form_error
 from utils.dlibs.http.response import http_response
 from utils.dlibs.tools.paginator import paginate
 from article.models import (
-    Article, CarouselImg, Classification, Tag, Links
+    Article, CarouselImg, Classification, Tag, Links, OwnerMessage
 )
 from article.constants import BlogStatus, CarouselImgType, EditorKind
 from django.core.cache import cache
@@ -371,6 +371,24 @@ def comments_v1(request):
         return http_response(request, statuscode=statuscode)
 
     return http_response(request, statuscode=ERRORCODE.PARAM_ERROR)
+
+
+
+def message_feed(request):
+    import random
+    messages = list(OwnerMessage.objects.all())
+    if not messages:
+        return http_response(request, statuscode=ERRORCODE.SUCCESS, context={'owner_message': None})
+    item = random.choice(messages)
+    return http_response(request, statuscode=ERRORCODE.SUCCESS, context={
+        'owner_message': {
+            'id': item.id,
+            'summary': item.summary or '',
+            'message': item.message or '',
+            'editor': item.editor,
+            'last_update': item.last_update.strftime('%Y-%m-%d %H:%M'),
+        }
+    })
 
 
 def article_detail(request, article_id):
