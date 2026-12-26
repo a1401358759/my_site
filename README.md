@@ -1,4 +1,4 @@
-# 杨学峰博客 · my_site
+<h1 align="center">杨学峰博客 · my_site</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.14.11-3776AB?logo=python&logoColor=white" alt="Python" />
