@@ -51,7 +51,7 @@ services:
 
   redis:
     restart: always
-    image: registry.cn-beijing.aliyuncs.com/zeroco2/redis:7.4.2
+    image: dhi.io/redis:8.12.2-alpine3.24-dev
     ports:
       - "6380:6379"
     volumes:
