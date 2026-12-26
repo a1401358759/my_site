@@ -34,7 +34,10 @@ services:
       - redis
 
   mysql:
-    image: mysql:8.4
+    build:
+      context: etc
+      dockerfile: Dockerfile.mysql
+    image: my_site_mysql:8.4
     command: --mysql-native-password=ON
     container_name: mysql
     restart: always
