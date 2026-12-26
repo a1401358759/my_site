@@ -2,14 +2,18 @@
 
 import hashlib
 import random
+import re
 import string
-from datetime import datetime
+import time
+from datetime import datetime, timedelta
 
+from django.conf import settings
 from django.core.cache import cache
 
 import markdown
 
 from article.backends import cache_get, clear_cache, gravatar_url
+from article.constants import CommentStatus
 from article.sanitize import clean_html
 from article.models import Comments, Visitor
 from article.tasks import send_email_task
@@ -25,6 +29,37 @@ def _send_email(mail, mail_body):
         send_email_task.delay(mail, mail_body)
     except Exception:
         return
+
+
+def _email_domain_blocked(email):
+    domain = (email or '').strip().lower().rsplit('@', 1)[-1]
+    if not domain:
+        return False
+    blocked = [item.lower() for item in getattr(settings, 'COMMENT_BLOCKED_EMAIL_DOMAINS', [])]
+    return any(domain == item or domain.endswith('.' + item) for item in blocked)
+
+
+def _comment_needs_review(content, nickname, website):
+    text = f"{nickname or ''}\n{website or ''}\n{content or ''}".lower()
+    keywords = getattr(settings, 'COMMENT_SPAM_KEYWORDS', [])
+    if any(keyword.lower() in text for keyword in keywords):
+        return True
+    link_count = len(re.findall(r'https?://|www\.', content or '', flags=re.I))
+    return link_count > getattr(settings, 'COMMENT_MAX_LINKS', 2)
+
+
+def _check_form_timing(cleaned_data):
+    opened_at = cleaned_data.get('form_opened_at')
+    if not opened_at:
+        return '评论表单已过期，请刷新页面后重试'
+    elapsed_ms = int(time.time() * 1000) - int(opened_at)
+    min_ms = getattr(settings, 'COMMENT_MIN_FILL_SECONDS', 2) * 1000
+    max_ms = getattr(settings, 'COMMENT_MAX_AGE_SECONDS', 24 * 60 * 60) * 1000
+    if elapsed_ms < min_ms:
+        return '评论提交过快，请稍后再试'
+    if elapsed_ms > max_ms:
+        return '评论表单已过期，请刷新页面后重试'
+    return None
 
 
 def serialize_comments(comments, include_location=False):
@@ -72,7 +107,9 @@ def cached_comment_page(target, page_num, page_size, include_location=False):
     key = f"tmp_comment_html:{'1' if include_location else '0'}:{target}"
     cached = cache_get(key)
     if not isinstance(cached, list):
-        comments = Comments.objects.filter(target=target).select_related(
+        comments = Comments.objects.filter(
+            target=target, status=CommentStatus.APPROVED
+        ).select_related(
             'user', 'reply_to', 'parent'
         ).order_by('-id')
         cached = serialize_comments(comments, include_location=include_location)
@@ -82,7 +119,7 @@ def cached_comment_page(target, page_num, page_size, include_location=False):
 
 
 def submit_comment(request, cleaned_data):
-    """保存评论。成功返回 (SUCCESS, None)，失败返回 (错误码, 中文说明)。"""
+    """保存评论。成功返回 (SUCCESS, None 或提示语)，失败返回 (错误码, 中文说明)。"""
     nickname = cleaned_data.get('nickname')
     email = cleaned_data.get('email')
     website = cleaned_data.get('website')
@@ -90,11 +127,42 @@ def submit_comment(request, cleaned_data):
     target = cleaned_data.get('target')
     parent_comment_id = cleaned_data.get('parent_comment_id')
 
+    # 蜜罐字段被填写时静默丢弃，避免机器人探测规则
+    if (cleaned_data.get('contact_confirm') or '').strip():
+        return ERRORCODE.SUCCESS, None
+
+    timing_error = _check_form_timing(cleaned_data)
+    if timing_error:
+        return ERRORCODE.FAILED, timing_error
+
     try:
         ip_address = get_clientip(request)
         rate_key = f'comment-rate:{ip_address}'
         if cache.get(rate_key):
             return ERRORCODE.FAILED, '您刚提交过评论，请稍后再提交！'
+
+        if _email_domain_blocked(email):
+            return ERRORCODE.FAILED, '请使用常用邮箱地址'
+
+        duplicate_window = getattr(settings, 'COMMENT_DUPLICATE_WINDOW_MINUTES', 10)
+        duplicate_since = datetime.now() - timedelta(minutes=duplicate_window)
+        if Comments.objects.filter(
+            target=target,
+            content=content,
+            user__email__iexact=email,
+            created_time__gte=duplicate_since,
+        ).exists():
+            return ERRORCODE.FAILED, '请勿重复提交相同评论'
+
+        parent_comment = None
+        if parent_comment_id:
+            parent_comment = Comments.objects.select_related('user').filter(
+                pk=parent_comment_id, status=CommentStatus.APPROVED
+            ).first()
+            if not parent_comment:
+                return ERRORCODE.PARAM_ERROR, '回复的评论不存在'
+
+        status = CommentStatus.PENDING if _comment_needs_review(content, nickname, website) else CommentStatus.APPROVED
 
         user, _ = Visitor.objects.update_or_create(
             nickname=nickname,
@@ -117,29 +185,32 @@ def submit_comment(request, cleaned_data):
             'province': province,
             'city': city,
             'anchor': anchor,
+            'status': status,
         }
 
-        if parent_comment_id:
-            parent_comment = Comments.objects.select_related('user').filter(pk=parent_comment_id).first()
-            if not parent_comment:
-                return ERRORCODE.PARAM_ERROR, '回复的评论不存在'
-            reply_to = parent_comment.user
-            comment_data.update({'parent_id': parent_comment_id, 'reply_to': reply_to})
-            if reply_to.email:
-                mail_body = render_mail(
-                    MailTemplate.notify_parent_user,
-                    parent_user=reply_to.nickname,
-                    parent_comment=parent_comment.content,
-                    comment_user=nickname,
-                    comment=content,
-                    target_url=DOMAIN_NAME + parent_comment.target,
-                    anchor='#' + parent_comment.anchor,
-                )
-                _send_email(reply_to.email, mail_body)
+        if parent_comment:
+            comment_data.update({'parent_id': parent_comment.id, 'reply_to': parent_comment.user})
 
         Comments.objects.create(**comment_data)
+        cache.set(rate_key, str(datetime.now()), 60)
+
+        if status == CommentStatus.PENDING:
+            return ERRORCODE.SUCCESS, '评论已提交，审核通过后显示'
+
         clear_cache(target, f'tmp_comment_html:0:{target}', f'tmp_comment_html:1:{target}')
-        if not parent_comment_id and not user.blogger:
+
+        if parent_comment and parent_comment.user.email:
+            mail_body = render_mail(
+                MailTemplate.notify_parent_user,
+                parent_user=parent_comment.user.nickname,
+                parent_comment=parent_comment.content,
+                comment_user=nickname,
+                comment=content,
+                target_url=DOMAIN_NAME + parent_comment.target,
+                anchor='#' + parent_comment.anchor,
+            )
+            _send_email(parent_comment.user.email, mail_body)
+        if not parent_comment and not user.blogger:
             mail_body = render_mail(
                 MailTemplate.notify_blogger,
                 nickname=nickname,
@@ -148,7 +219,6 @@ def submit_comment(request, cleaned_data):
                 anchor='#' + anchor,
             )
             _send_email(BLOGGER_EMAIL, mail_body)
-        cache.set(rate_key, str(datetime.now()), 60)
         return ERRORCODE.SUCCESS, None
     except Exception:
         return ERRORCODE.FAILED, '评论提交失败'

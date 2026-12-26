@@ -54,6 +54,11 @@ urlpatterns = [
     path('ownmessage-edit/<int:item_id>/', views.edit_ownmessage_view, name="ownmessage_edit"),
     path('ownmessage-del/', views.del_ownmessage_view, name="ownmessage_del"),
 
+    # 评论审核
+    path('comment-list/', views.comment_list_view, name="comment_list"),
+    path('comment-update-status/', views.comment_update_status_view, name="comment_update_status"),
+    path('comment-del/', views.comment_del_view, name="comment_del"),
+
     # 清除缓存
     path('clear-caches/', views.clear_caches_view, name="clear_caches")
 ]

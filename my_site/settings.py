@@ -183,6 +183,7 @@ _default_cors_origins = [
     'http://localhost:8080',
     'https://yangsihan.com',
     'https://www.yangsihan.com',
+    'https://blog.yangsihan.com',
 ]
 CORS_ALLOWED_ORIGINS = [
     item.strip()
@@ -190,3 +191,50 @@ CORS_ALLOWED_ORIGINS = [
     if item.strip()
 ] or _default_cors_origins
 
+
+# 新版前端站点地址（用于 sitemap / robots）
+SITE_URL = os.getenv('SITE_URL', 'https://blog.yangsihan.com').rstrip('/')
+
+
+# 评论垃圾防护
+COMMENT_MIN_FILL_SECONDS = 2
+COMMENT_MAX_AGE_SECONDS = 24 * 60 * 60
+COMMENT_DUPLICATE_WINDOW_MINUTES = 10
+COMMENT_MAX_LINKS = 2
+COMMENT_BLOCKED_EMAIL_DOMAINS = [
+    'email.tst',
+    'mailinator.com',
+    'guerrillamail.com',
+    '10minutemail.com',
+    'tempmail.com',
+    'temp-mail.org',
+    'yopmail.com',
+    'trashmail.com',
+    'sharklasers.com',
+    'fakeinbox.com',
+    'maildrop.cc',
+    'dispostable.com',
+    'getnada.com',
+]
+COMMENT_SPAM_KEYWORDS = [
+    '加微信',
+    '加v',
+    '加V',
+    '代写',
+    '博彩',
+    '棋牌',
+    '刷单',
+    '兼职',
+    '免费领取',
+    '点击领取',
+    '成人视频',
+    '色情',
+    '赌博',
+    '办证',
+    '贷款',
+    '发票',
+    'Telegram',
+    'telegram',
+    'whatsapp',
+    'QQ群',
+]

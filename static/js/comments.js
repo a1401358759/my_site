@@ -1,5 +1,6 @@
 // 设置当前页面路径
 $("#target").val(window.location.pathname);
+$("#form_opened_at").val(Date.now());
 // jQuery emoji 解析
 jQuery(".needEmojiParse").emojiParse({
   basePath: '/static/plugins/jQuery-emoji/images/emoji',
@@ -65,7 +66,8 @@ function add_comments(){
     data: formData,
     success: function (data) {
       if (data.code == 0) {
-        toastr["success"]("评论成功！");
+        var successMsg = (data.msg_cn && data.msg_cn !== "成功.") ? data.msg_cn : "评论成功！";
+        toastr["success"](successMsg);
         setTimeout(function(){window.location.reload();}, 1000);
       } else {
         toastr["warning"](data.msg_cn);

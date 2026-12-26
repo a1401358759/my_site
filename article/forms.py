@@ -10,6 +10,8 @@ class CommentForm(forms.Form):
     content = forms.CharField(label='评论内容', max_length=150)
     target = forms.CharField()
     parent_comment_id = forms.IntegerField(required=False)
+    contact_confirm = forms.CharField(label='', required=False, max_length=100)
+    form_opened_at = forms.IntegerField(label='', required=False)
 
 
 class GetCommentsForm(BaseListForm):

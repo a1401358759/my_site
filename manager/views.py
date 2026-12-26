@@ -9,6 +9,7 @@ from django.shortcuts import render
 from django.contrib import messages
 from django.db.models import Q
 from django.http import HttpResponseRedirect
+from django.views.decorators.http import require_POST
 from django.urls import reverse
 from utils.errorcode import ERRORCODE
 from utils.dlibs.http.response import http_response
@@ -17,9 +18,9 @@ from utils.libs.utils.mine_qiniu import upload_data
 from utils.common import form_error
 from article.models import (
     Article, Links, Classification, CarouselImg,
-    Music, Author, OwnerMessage, Tag
+    Music, Author, OwnerMessage, Tag, Comments
 )
-from article.constants import EditorKind, BlogStatus, CarouselImgType
+from article.constants import CarouselImgType, CommentStatus, EditorKind, BlogStatus
 from article.backends import clear_article_caches, clear_cache
 from manager.forms import (
     SearchBlogForm, AddFriendLinkForm, OperateOwnMessageForm, LoginForm, AddAuthorForm,
@@ -681,6 +682,88 @@ def del_ownmessage_view(request):
     """
     return _delete_items(request, OwnerMessage)
 
+
+
+def _comment_cache_keys(targets):
+    keys = []
+    for target in targets:
+        if target:
+            keys.extend([f'tmp_comment_html:0:{target}', f'tmp_comment_html:1:{target}'])
+    return keys
+
+
+@login_required
+def comment_list_view(request):
+    keyword = (request.GET.get('keyword') or '').strip()
+    selected_status = (request.GET.get('status') or '').strip()
+    query = Q()
+    if keyword:
+        query &= (
+            Q(content__icontains=keyword) |
+            Q(user__nickname__icontains=keyword) |
+            Q(user__email__icontains=keyword) |
+            Q(target__icontains=keyword)
+        )
+    valid_statuses = {str(choice[0]) for choice in CommentStatus.CHOICES}
+    if selected_status in valid_statuses:
+        query &= Q(status=int(selected_status))
+    comments = Comments.objects.select_related('user', 'parent__user', 'reply_to').filter(query).order_by('-id')
+    data_list, total = paginate(comments, request.GET.get('page') or 1)
+    return render(request, 'manager/comment_list.html', {
+        'active_classes': ['.comment_list'],
+        'params': request.GET,
+        'data_list': data_list,
+        'total': total,
+        'keyword': keyword,
+        'selected_status': selected_status,
+        'status_choices': CommentStatus.CHOICES,
+    })
+
+
+def _parse_comment_ids(request):
+    item_ids = request.POST.getlist('item_ids')
+    single_id = request.POST.get('item_id')
+    if single_id:
+        item_ids = [single_id]
+    try:
+        return [int(item_id) for item_id in item_ids]
+    except (TypeError, ValueError):
+        return []
+
+
+@login_required
+@require_POST
+def comment_update_status_view(request):
+    item_ids = _parse_comment_ids(request)
+    valid_statuses = {choice[0] for choice in CommentStatus.CHOICES}
+    try:
+        status = int(request.POST.get('status'))
+    except (TypeError, ValueError):
+        return http_response(request, statuscode=ERRORCODE.PARAM_ERROR)
+    if not item_ids or status not in valid_statuses:
+        return http_response(request, statuscode=ERRORCODE.PARAM_ERROR)
+    try:
+        targets = list(Comments.objects.filter(id__in=item_ids).values_list('target', flat=True).distinct())
+        Comments.objects.filter(id__in=item_ids).update(status=status)
+        clear_cache(*_comment_cache_keys(targets))
+        return http_response(request, statuscode=ERRORCODE.SUCCESS)
+    except Exception as e:
+        return http_response(request, statuscode=ERRORCODE.FAILED, msg='操作失败: %s' % e)
+
+
+@login_required
+@require_POST
+def comment_del_view(request):
+    item_ids = _parse_comment_ids(request)
+    if not item_ids:
+        return http_response(request, statuscode=ERRORCODE.PARAM_ERROR)
+    try:
+        targets = list(Comments.objects.filter(id__in=item_ids).values_list('target', flat=True).distinct())
+        Comments.objects.filter(id__in=item_ids).delete()
+        clear_cache(*_comment_cache_keys(targets))
+        return http_response(request, statuscode=ERRORCODE.SUCCESS)
+    except Exception as e:
+        return http_response(request, statuscode=ERRORCODE.FAILED, msg='删除失败: %s' % e)
 
 @login_required
 def clear_caches_view(request):

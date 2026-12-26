@@ -6,7 +6,7 @@ from django.db.models import Count
 from django.db.models.functions import TruncMonth
 from django.urls import reverse
 from collections import OrderedDict
-from .constants import BlogStatus, CarouselImgType, EditorKind
+from .constants import BlogStatus, CarouselImgType, CommentStatus, EditorKind
 from utils.dlibs.models.mixins import TimeModelMixin
 
 
@@ -231,6 +231,12 @@ class Comments(TimeModelMixin):
     country = models.CharField(max_length=20, blank=True, null=True)
     province = models.CharField(max_length=30, blank=True, null=True)
     city = models.CharField(max_length=30, blank=True, null=True)
+    status = models.SmallIntegerField(
+        verbose_name='审核状态',
+        choices=CommentStatus.CHOICES,
+        default=CommentStatus.APPROVED,
+        db_index=True,
+    )
 
     def __str__(self):
         return self.content

@@ -1,3 +1,4 @@
+import time
 from datetime import datetime
 from unittest.mock import patch
 
@@ -122,6 +123,39 @@ class V1ApiTests(TestCase):
         self.assertIn('color:#ff0000', content)
         self.assertNotIn('<script>', content)
 
+
+    def test_related_articles_rank_by_shared_tags_then_category_and_fill_recent(self):
+        linux_class = Classification.objects.create(name='Linux')
+        linux_tag = Tag.objects.create(name='Linux')
+        react_tag = Tag.objects.create(name='React')
+
+        def make(title, day, classification, tags, status=BlogStatus.PUBLISHED):
+            item = Article.objects.create(
+                title=title,
+                author=self.author,
+                classification=classification,
+                content='related content',
+                editor=EditorKind.Markdown,
+                status=status,
+            )
+            item.tags.add(*tags)
+            Article.objects.filter(pk=item.pk).update(
+                publish_time=datetime(2024, 1, day, 12, 0, 0),
+                last_update=datetime(2024, 1, day, 12, 0, 0),
+            )
+            return item
+
+        main = make('Main', 1, self.classification, [self.tag, linux_tag])
+        two_tags = make('Two Tags', 2, linux_class, [self.tag, linux_tag])
+        one_tag = make('One Tag', 3, linux_class, [self.tag])
+        same_class = make('Same Class', 4, self.classification, [])
+        unrelated_recent = make('Unrelated Recent', 10, linux_class, [react_tag])
+        make('Draft With Tags', 11, self.classification, [self.tag, linux_tag], status=BlogStatus.DRAFT)
+
+        response = self.client.get(f'/api/mysite/v1/articles/{main.id}/')
+        related_ids = [item['blog_id'] for item in response.json()['related_articles']]
+        self.assertEqual(related_ids, [two_tags.id, one_tag.id, same_class.id, unrelated_recent.id])
+
     def test_comments_v1_endpoint_supports_create_and_list(self):
         article = self._create_article('Comment Target', datetime(2024, 6, 1, 12, 0, 0))
         target = f'/articles/{article.id}'
@@ -135,6 +169,8 @@ class V1ApiTests(TestCase):
                 'website': 'https://example.com',
                 'content': '这是第一条评论',
                 'target': target,
+                'contact_confirm': '',
+                'form_opened_at': int(time.time() * 1000) - 5000,
             })
 
         self.assertEqual(create_response.status_code, 200)

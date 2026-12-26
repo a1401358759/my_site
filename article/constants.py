@@ -32,3 +32,15 @@ class EditorKind(object):
 
 
 DOMAIN = 'https://yangsihan.com'
+
+
+class CommentStatus(object):
+    PENDING = 1
+    APPROVED = 2
+    SPAM = 3
+
+    CHOICES = (
+        (PENDING, "待审核"),
+        (APPROVED, "已通过"),
+        (SPAM, "垃圾评论"),
+    )

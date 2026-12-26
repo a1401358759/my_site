@@ -8,5 +8,7 @@
   <textarea style="width:100%;resize:vertical;" required="true" name="content" id="comment_content" placeholder="评论支持markdown语法。"></textarea>
   <input type="hidden" name="parent_comment_id" id="parent_comment_id">
   <input type="hidden" name="target" id="target">
+  <input type="hidden" name="form_opened_at" id="form_opened_at" value="">
+  <input type="text" name="contact_confirm" class="comment-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;">
   <button type="button" class="layui-btn pull-right" onclick="add_comments()">提交评论</button>
 </form>

@@ -1,0 +1,192 @@
+{% extends 'manager/base/base.html' %}
+{% load bootstrap_pagination %}
+{% block css %}
+
+{% endblock %}
+
+{% block navbar %}
+  <div class="navbar navbar-default" role="navigation">
+    <div class="container-fluid">
+      <ul class="nav navbar-nav list-inline navbar-left">
+        <li class="list-inline-item">
+          <button class="button-menu-mobile open-left">
+            <i class="mdi mdi-menu"></i>
+          </button>
+        </li>
+        <li class="list-inline-item">
+          <h4 class="page-title">评论审核</h4>
+        </li>
+      </ul>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-12">
+        <div class="card-box table-responsive">
+          <p class="text-muted font-14 m-b-10">
+            <form class="form-inline" action="">
+              <div>
+                <select name="status" class="form-control" style="width:150px;">
+                  <option value="">全部状态</option>
+                  {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if selected_status == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                <input name="keyword" class="form-control" style="width:260px;" placeholder="昵称、邮箱、内容、目标" value="{{ keyword }}">
+                <button type='submit' class='btn btn-primary m-b-6'>搜索</button>&nbsp;&nbsp;<b>共 {{ total }} 条数据</b>
+              </div>
+            </form>
+            <br>
+            <div>
+              <a class='btn btn-success m-b-6' href="javascript:;" onclick="batch_update_comments(2)">选中通过</a>
+              <a class='btn btn-warning m-b-6' href="javascript:;" onclick="batch_update_comments(3)">选中标为垃圾</a>
+              <a class='btn btn-danger m-b-6' href="javascript:;" onclick="delete_comments()">删除选中</a>
+            </div>
+          </p>
+          <table class="table table-striped table-bordered" cellspacing="0" width="100%">
+            <thead>
+              <tr>
+                <th width="2%"><input type="checkbox" name="check_all" /></th>
+                <th>评论内容</th>
+                <th>昵称 / 邮箱</th>
+                <th>目标</th>
+                <th>回复对象</th>
+                <th>状态</th>
+                <th>IP / 归属地</th>
+                <th>时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <form id="item_ids_form">
+              {% csrf_token %}
+              {% for item in data_list %}
+              <tr>
+                <td><input type="checkbox" name="item_ids" value="{{ item.id }}"/></td>
+                <td title="{{ item.content }}">{{ item.content|truncatechars:80 }}</td>
+                <td>{{ item.user.nickname }}<br><small class="text-muted">{{ item.user.email }}</small></td>
+                <td>{{ item.target|default_if_none:'' }}</td>
+                <td>{% if item.parent %}回复 @{{ item.parent.user.nickname }}{% else %}-{% endif %}</td>
+                <td>{{ item.get_status_display }}</td>
+                <td>
+                  {{ item.ip_address|default_if_none:'' }}
+                  {% if item.country or item.province or item.city %}
+                    <br><small class="text-muted">{{ item.country|default_if_none:'' }} {{ item.province|default_if_none:'' }} {{ item.city|default_if_none:'' }}</small>
+                  {% endif %}
+                </td>
+                <td>{{ item.created_time|date:'Y-m-d H:i' }}</td>
+                <td>
+                  {% if item.status == 1 %}
+                    <a href="javascript:;" class="btn btn-success btn-sm" onclick="set_comment_status({{ item.id }}, 2)">通过</a>
+                  {% endif %}
+                  {% if item.status != 3 %}
+                    <a href="javascript:;" class="btn btn-warning btn-sm" onclick="set_comment_status({{ item.id }}, 3)">垃圾</a>
+                  {% endif %}
+                  <a href="javascript:;" class="btn btn-danger btn-sm" onclick="delete_comment({{ item.id }})">删除</a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="9" class="text-center text-muted">暂无评论</td></tr>
+              {% endfor %}
+              </form>
+            </tbody>
+          </table>
+          <div class="pull-right">
+            {% bootstrap_paginate data_list url_extra_args=params range=10 show_first_last="true" %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block js %}
+  <script>
+  select_and_reverse();
+
+  function set_comment_status(commentId, status) {
+    $.ajax({
+      url: "{% url 'comment_update_status' %}",
+      type: 'POST',
+      data: {"item_id": commentId, "status": status},
+      success: function (data) {
+        if (data.code == ERROR_CODE.SUCCESS) {
+          msg_info("操作成功", 'success');
+          setTimeout(function () { window.location.reload(); }, 600);
+        } else {
+          msg_info(data.msg_cn || '操作失败', 'error');
+        }
+      },
+      error: function () { msg_info('操作失败!', 'error'); }
+    });
+  }
+
+  function batch_update_comments(status) {
+    var ids = $("#item_ids_form input[name='item_ids']:checked").map(function () { return this.value; }).get();
+    if (!ids.length) {
+      msg_info('请先选择评论', 'warning');
+      return;
+    }
+    $.ajax({
+      url: "{% url 'comment_update_status' %}",
+      type: 'POST',
+      data: {"item_ids": ids, "status": status},
+      traditional: true,
+      success: function (data) {
+        if (data.code == ERROR_CODE.SUCCESS) {
+          msg_info("操作成功", 'success');
+          setTimeout(function () { window.location.reload(); }, 600);
+        } else {
+          msg_info(data.msg_cn || '操作失败', 'error');
+        }
+      },
+      error: function () { msg_info('操作失败!', 'error'); }
+    });
+  }
+
+  function delete_comment(commentId) {
+    if (!confirm('确认删除这条评论？')) return;
+    $.ajax({
+      url: "{% url 'comment_del' %}",
+      type: 'POST',
+      data: {"item_id": commentId},
+      success: function (data) {
+        if (data.code == ERROR_CODE.SUCCESS) {
+          msg_info("删除成功", 'success');
+          setTimeout(function () { window.location.reload(); }, 600);
+        } else {
+          msg_info(data.msg_cn || '删除失败', 'error');
+        }
+      },
+      error: function () { msg_info('删除失败!', 'error'); }
+    });
+  }
+
+  function delete_comments() {
+    var ids = $("#item_ids_form input[name='item_ids']:checked").map(function () { return this.value; }).get();
+    if (!ids.length) {
+      msg_info('请先选择评论', 'warning');
+      return;
+    }
+    if (!confirm('确认删除选中的评论？')) return;
+    $.ajax({
+      url: "{% url 'comment_del' %}",
+      type: 'POST',
+      data: {"item_ids": ids},
+      traditional: true,
+      success: function (data) {
+        if (data.code == ERROR_CODE.SUCCESS) {
+          msg_info("删除成功", 'success');
+          setTimeout(function () { window.location.reload(); }, 600);
+        } else {
+          msg_info(data.msg_cn || '删除失败', 'error');
+        }
+      },
+      error: function () { msg_info('删除失败!', 'error'); }
+    });
+  }
+  </script>
+{% endblock %}

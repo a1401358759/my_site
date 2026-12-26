@@ -7,6 +7,8 @@ from article import views
 urlpatterns = [
     path('manager/', include("manager.urls")),
     path('api/mysite/', include("api.urls")),
+    path('sitemap.xml', views.sitemap_xml, name="sitemap"),
+    path('robots.txt', views.robots_txt, name="robots"),
     path('', views.home, name="home"),  # 主页
     path('about/', views.about, name="about"),  # 关于我
     path('message/', views.message, name="message"),  # 留言

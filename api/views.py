@@ -391,6 +391,36 @@ def message_feed(request):
     })
 
 
+def _get_related_articles(article, limit=4):
+    tag_ids = {tag.id for tag in article.tags.all()}
+    candidate_filter = Q(classification_id=article.classification_id)
+    if tag_ids:
+        candidate_filter |= Q(tags__id__in=tag_ids)
+
+    base_queryset = Article.objects.filter(
+        status=BlogStatus.PUBLISHED
+    ).select_related('author', 'classification').prefetch_related('tags').defer(
+        'content'
+    ).annotate(excerpt=Substr('content', 1, 800))
+
+    candidates = base_queryset.filter(candidate_filter).exclude(id=article.id).distinct()
+
+    def relevance_key(item):
+        item_tag_ids = {tag.id for tag in item.tags.all()}
+        shared_tags = len(item_tag_ids & tag_ids)
+        same_classification = 1 if item.classification_id == article.classification_id else 0
+        score = shared_tags * 3 + same_classification
+        return (score, shared_tags, same_classification, item.publish_time, item.count or 0)
+
+    ranked = sorted(candidates, key=relevance_key, reverse=True)
+    selected = ranked[:limit]
+    if len(selected) < limit:
+        excluded_ids = [article.id] + [item.id for item in selected]
+        fallback = base_queryset.exclude(id__in=excluded_ids).order_by('-publish_time')[:limit - len(selected)]
+        selected.extend(list(fallback))
+    return selected
+
+
 def article_detail(request, article_id):
     article = get_object_or_404(
         Article.objects.select_related('author', 'classification').prefetch_related('tags'),
@@ -400,10 +430,7 @@ def article_detail(request, article_id):
 
     previous_article = article.get_before_article()
     next_article = article.get_after_article()
-    related_articles = Article.objects.select_related('author', 'classification').prefetch_related('tags').filter(
-        status=BlogStatus.PUBLISHED,
-        classification_id=article.classification_id
-    ).defer('content').annotate(excerpt=Substr('content', 1, 800)).exclude(id=article.id).order_by('-publish_time')[:4]
+    related_articles = _get_related_articles(article)
 
     return http_response(request, statuscode=ERRORCODE.SUCCESS, context={
         "article": _serialize_article_detail(article),
