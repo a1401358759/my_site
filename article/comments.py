@@ -51,6 +51,7 @@ def serialize_comments(comments, include_location=False):
             'created_time': item.created_time.strftime('%Y-%m-%d %H:%M'),
             'reply_to': True if item.reply_to else False,
             'reply_to_user': item.reply_to.nickname if item.reply_to else '',
+            'parent_id': item.parent_id,
             'parent_anchor': item.parent.anchor if item.parent else '',
             'parent_comment': clean_html(md.convert(item.parent.content)) if item.parent else '',
         }
