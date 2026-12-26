@@ -1,11 +1,9 @@
-version: "3"
-
 services:
   my_site:
     build:
       context: .
       dockerfile: etc/Dockerfile
-    image: registry.cn-beijing.aliyuncs.com/yxf-blog/my_site:1.0.0
+    image: registry.cn-beijing.aliyuncs.com/yxf-blog/my_site:2.0.0
     container_name: my_site
     restart: always
     volumes:
@@ -24,13 +22,24 @@ services:
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
       - REDIS_HOST=redis
       - REDIS_PORT=${REDIS_PORT}
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
+      - QINIU_ACCESS_KEY=${QINIU_ACCESS_KEY}
+      - QINIU_SECRET_KEY=${QINIU_SECRET_KEY}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - BAIDU_PUSH_TOKEN=${BAIDU_PUSH_TOKEN}
+      - DEBUG=${DEBUG:-False}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
     depends_on:
-      - mysql
-      - redis
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   mysql:
-    image: registry.cn-beijing.aliyuncs.com/zeroco2/mysql:8.0.26
-    command: --default-authentication-plugin=mysql_native_password
+    build:
+      context: etc
+      dockerfile: Dockerfile.mysql
+    image: mysql-lite:8.4
     container_name: mysql
     restart: always
     ports:
@@ -43,14 +52,25 @@ services:
       - MYSQL_USER=${MYSQL_USER}
       - MYSQL_PASSWORD=${MYSQL_PASSWORD}
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
 
   redis:
     restart: always
-    image: registry.cn-beijing.aliyuncs.com/zeroco2/redis:7.4.2
+    image: redis:8.6.10-alpine3.23
     ports:
       - "6380:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   nginx:
     restart: always
@@ -61,7 +81,7 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./blog.conf:/etc/nginx/conf.d/blog.conf
+      - ./etc/blog.conf:/etc/nginx/conf.d/blog.conf
       - ./cert:/etc/nginx/cert
     depends_on:
       - my_site

@@ -2570,23 +2570,38 @@ img {
   font-size: 14px;
 }
 /* wangeditor */
-.comment-input {
-  border: 1px solid #eee;
-  border-radius: 0;
+#comment_form .form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+#comment_form .comment-input {
+  flex: 1 1 160px;
+  width: auto;
+  min-width: 0;
   height: 40px;
-  font-size: small;
+  padding: 0 8px;
+  margin: 0;
 }
 #comment_form textarea {
-  font-size: small;
+  display: block;
   padding: 10px 5px;
+  margin-bottom: 0;
 }
-@media (min-width: 1200px) {
-  .comment-input:first-child {
-    border-right: none;
-  }
-  .comment-input:last-child {
-    border-left: none;
-  }
+#comment_form .layui-btn {
+  margin-top: 6px;
+}
+/* wangeditor */
+#comment_form .comment-input,
+#comment_form textarea {
+  border: 1px solid #b5b5b5;
+  border-radius: 2px;
+  font-size: small;
+}
+#comment_form .comment-input:focus,
+#comment_form textarea:focus {
+  border-color: rgba(82, 168, 236, 0.9);
 }
 /* 文章排名样式 */
 #new_post .first-rank {

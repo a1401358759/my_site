@@ -12,7 +12,7 @@ https://docs.djangoproject.com/en/3.1/ref/settings/
 
 import os
 from pathlib import Path
-from utils.libs.config.logger_settings import LOGGING, LOG_ROOT
+from utils.libs.logger import setup_logging
 from utils.config import (
     MYSQL_HOST, MYSQL_PORT, MYSQL_DATABASE, MYSQL_USER, MYSQL_PASSWORD,
     REDIS_HOST, REDIS_PORT
@@ -20,15 +20,21 @@ from utils.config import (
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+setup_logging(BASE_DIR / 'logs')
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/1.7/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'p-2_9jdgcawck*piav1d(kq-!((g#8#riop01(^5ilnl6f(ram'
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
+
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = 'dev-only-insecure-secret'
+    else:
+        raise RuntimeError('DJANGO_SECRET_KEY is required when DEBUG is False')
 ALLOWED_HOSTS = ['*']
 LOGIN_URL = '/manager/login/'
 
@@ -50,7 +56,7 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
-    # 'django.middleware.csrf.CsrfViewMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -95,7 +101,7 @@ SESSION_COOKIE_AGE = 24 * 60 * 60  # 当上例为False时，此项生效，单�
 CACHES = {
     'default': {
         'BACKEND': 'django_redis.cache.RedisCache',  # django-redis==4.11.0支持Django3.0+
-        'LOCATION': f'redis://{REDIS_HOST}:{REDIS_PORT}/1',
+        'LOCATION': f'redis://{REDIS_HOST}:{REDIS_PORT}/2',
         'OPTIONS': {
             'CLIENT_CLASS': 'django_redis.client.DefaultClient',
             'PASSWORD': '',
@@ -136,8 +142,6 @@ TIME_ZONE = 'Asia/Shanghai'
 
 USE_I18N = True
 
-USE_L10N = True
-
 USE_TZ = False
 
 # Static files (CSS, JavaScript, Images)
@@ -145,13 +149,12 @@ USE_TZ = False
 
 STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'static/')
-
-# STATICFILES_DIRS = [
-#     os.path.join(BASE_DIR, 'static/'),
-# ]
-
-MEDIA_URL = '/media/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media/')
+# runserver 默认不查找 STATIC_ROOT。线上静态文件实际由 Django 从该目录提供，不能改路径。
+STATICFILES_FINDERS = [
+    'django.contrib.staticfiles.finders.FileSystemFinder',
+    'django.contrib.staticfiles.finders.AppDirectoriesFinder',
+    'my_site.static_finders.StaticRootFinder',
+]
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -173,8 +176,17 @@ TEMPLATES = [
 ]
 
 # cors headers config
-CORS_ORIGIN_ALLOW_ALL = True
+_default_cors_origins = [
+    'http://127.0.0.1:5173',
+    'http://localhost:5173',
+    'http://127.0.0.1:8080',
+    'http://localhost:8080',
+    'https://yangsihan.com',
+    'https://www.yangsihan.com',
+]
+CORS_ALLOWED_ORIGINS = [
+    item.strip()
+    for item in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
+    if item.strip()
+] or _default_cors_origins
 
-for key, handler in LOGGING['handlers'].items():
-    if handler.get('filename', None):
-        handler['filename'] = os.path.join(LOG_ROOT, "logs", os.path.basename(handler['filename']))

@@ -56,6 +56,7 @@
             </thead>
             <tbody>
               <form id="item_ids_form">
+              {% csrf_token %}
               {% for item in data_list %}
               <tr>
                 <td><input type="checkbox" name="item_ids" value="{{ item.id }}"/></td>

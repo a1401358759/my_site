@@ -12,6 +12,44 @@ jQuery("#comment_content").emoji({
   basePath: '/static/plugins/jQuery-emoji/images/emoji',
   icons: emojiLists  // 注：详见 js/emoji.list.js
 });
+// 插件把表情按钮和面板按初始化时的页面坐标钉住。正文图片加载后布局会下移，所以改挂到评论框里。
+function placeEmojiButton() {
+  var textarea = document.getElementById('comment_content');
+  var button = document.querySelector('.emoji_btn');
+  var form = document.getElementById('comment_form');
+  if (!textarea || !button || !form) {
+    return;
+  }
+  form.style.position = 'relative';
+  if (button.parentElement !== form) {
+    form.appendChild(button);
+  }
+  button.style.position = 'absolute';
+  button.style.marginTop = '0';
+  button.style.top = (textarea.offsetTop + textarea.offsetHeight + 6) + 'px';
+  button.style.left = (textarea.offsetLeft + 4) + 'px';
+}
+function placeEmojiPanel() {
+  var button = document.querySelector('.emoji_btn');
+  var panel = document.querySelector('.emoji_container');
+  if (!button || !panel) {
+    return;
+  }
+  var rect = button.getBoundingClientRect();
+  panel.style.top = (rect.bottom + window.scrollY + 6) + 'px';
+  panel.style.left = (rect.left + window.scrollX) + 'px';
+}
+placeEmojiButton();
+jQuery(window).on('load resize', placeEmojiButton);
+// 按钮是 input type=image。放进表单后，点击会触发必填校验，表情面板打不开。
+document.addEventListener('click', function (event) {
+  if (event.target && event.target.classList && event.target.classList.contains('emoji_btn')) {
+    event.preventDefault();
+  }
+}, true);
+jQuery(document).on('click', '.emoji_btn', function () {
+  setTimeout(placeEmojiPanel, 0);
+});
 // 设置评论父级id
 function set_parent_comment_id(comment_id, nickname) {
   var placeholder = "@" + nickname;

@@ -1,30 +1,18 @@
 # coding:utf-8
 
-import markdown
 import mistune
 from django import template
-from django.template.defaultfilters import stringfilter
 from django.utils.safestring import mark_safe
+from article.sanitize import clean_html
 
-register = template.Library()  # 自定义filter时必须加上
-
-
-@register.filter(is_safe=True)  # 注册template filter
-@stringfilter  # 希望字符串作为参数
-def custom_markdown(value):
-    return mark_safe(markdown.markdown(
-        value, extensions=[
-            'markdown.extensions.extra',
-            'markdown.extensions.codehilite',
-            'markdown.extensions.toc',
-            'markdown.extensions.tables'
-        ],
-        safe_mode=True,
-        enable_attributes=False)
-    )
+register = template.Library()
 
 
-@register.filter(is_safe=True)  # 注册template filter
+@register.filter(is_safe=True)
 def markdown_to_html(value):
-    markdown = mistune.Markdown()
-    return mark_safe(markdown(value))
+    return mark_safe(clean_html(mistune.html(value or '')))
+
+
+@register.filter(is_safe=True)
+def sanitize_html(value):
+    return mark_safe(clean_html(value or ''))

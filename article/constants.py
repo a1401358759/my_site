@@ -10,8 +10,6 @@ class BlogStatus(object):
         (PUBLISHED, "已发布")
     )
 
-    CHOICES_DICT = dict(CHOICES)
-
 
 class CarouselImgType(object):
     BANNER = 1
@@ -22,8 +20,6 @@ class CarouselImgType(object):
         (ADS, "ads")
     )
 
-    CHOICES_DICT = dict(CHOICES)
-
 
 class EditorKind(object):
     RichText = 1
@@ -33,8 +29,6 @@ class EditorKind(object):
         (RichText, "富文本编辑器"),
         (Markdown, "Markdown编辑器")
     )
-
-    CHOICES_DICT = dict(CHOICES)
 
 
 DOMAIN = 'https://yangsihan.com'

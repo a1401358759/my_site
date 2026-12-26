@@ -1,33 +1,31 @@
-FROM python:3.9.7-slim
+FROM python:3.14.11-alpine AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
 
 WORKDIR /app
 
-RUN sed -i s@/deb.debian.org/@/mirrors.tuna.tsinghua.edu.cn/@g /etc/apt/sources.list  && \
-    sed -i s@/security.debian.org/@/mirrors.tuna.tsinghua.edu.cn/@g /etc/apt/sources.list
+# 使用国内 Alpine 镜像源
+RUN sed -i -E 's#https://(cdn|dl-cdn)\.alpinelinux\.org/(alpine/)?#https://mirrors.aliyun.com/alpine/#g' /etc/apk/repositories
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git \
-    vim \
-    gcc \
-    ssh-client \
-    python3-pip \
-    python3-mysqldb \
-    libssl-dev \
-    libcrypto++-dev \
-    default-libmysqlclient-dev \
-    gnutls-bin \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+FROM base AS builder
 
-COPY ./requirements.txt ./
+RUN apk add --no-cache build-base pkgconf mariadb-dev
 
-RUN pip3 install --upgrade pip --index-url https://pypi.tuna.tsinghua.edu.cn/simple && \
-    pip install -r requirements.txt --no-cache-dir
+COPY requirements.txt .
+RUN pip wheel --wheel-dir /wheels -r requirements.txt
+
+FROM base
+
+RUN apk add --no-cache mariadb-connector-c
+
+COPY requirements.txt .
+RUN --mount=type=bind,from=builder,source=/wheels,target=/wheels \
+    pip install --no-index --no-compile --find-links=/wheels -r requirements.txt
 
 COPY . /app/
-
 RUN chmod +x /app/run.sh
-# RUN chmod +x /app/etc/control.sh && ln -s /app/etc/control.sh /bin/control
 
 EXPOSE 9000
 

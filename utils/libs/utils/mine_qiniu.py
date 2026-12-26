@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 
+import os
 import uuid
 from qiniu import Auth, put_data
 
 
 # 需要填写你的 Access Key 和 Secret Key
-access_key = 'D5m1nrbqTRDIQ1OdpeOM5eN8BL9X3KeLI6b7bwAF'
-secret_key = 'VPLtQM3lwp9arR8qMeVSFKelQWO2tXpeC_yLAdo5'
+access_key = os.getenv('QINIU_ACCESS_KEY', '')
+secret_key = os.getenv('QINIU_SECRET_KEY', '')
 domain_prefix = 'https://img.yangsihan.com/'
 
 

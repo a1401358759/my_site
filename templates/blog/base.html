@@ -57,7 +57,6 @@ $(function () {
   jQuery.scrollUp({
 
   });
-  jQuery(".aplayer-icon-lrc").addClass('hidden');  // 隐藏aplayer歌词图标
   jQuery('pre').addClass("line-numbers").css("white-space", "pre-wrap");
   jQuery('table').not('.Calendar table').addClass("table table-bordered table-striped");
   // 解决锚点定位偏移的问题
@@ -90,7 +89,6 @@ $(function () {
                   <li><a href="{% url 'message' %}">留言板</a></li>
                   <li><a href="{% url 'links' %}">友情链接</a></li>
                   <li><a href="{% url 'about' %}">关于我</a></li>
-                  <li><a href="{% url 'tool_box' %}" target="_blank">工具箱</a></li>
                 </ul>
               </div>
             </nav>
@@ -100,9 +98,7 @@ $(function () {
         <div class="social-icons hidden-xs hidden-sm">
           <a href="https://github.com/a1401358759" target="_blank"><i class="fa fa-github"></i></a>
           <a href="javascript:;" onclick="verify_user()"><i class="fa fa-heart"></i></a>
-          <a href="https://monitor.yangsihan.com/" target="_blank"><i class="fa fa-bell"></i></a>
           <!--<a href="{% url 'my_resume' %}" target="_blank"><i class="fa fa-user"></i></a>-->
-          <a href="{% url 'RSS' %}" target="_blank"><i class="fa fa-rss"></i></a>
         </div>
       </div>
       <div class="clearfix"></div>
@@ -163,7 +159,6 @@ $(function () {
     document.body.addEventListener('input', POWERMODE);
   </script>
   <!-- 彩带 -->
-  <!-- <script id="ribbon" size="100" alpha='0.3' zIndex="-2" src="/static/js/ribbon.min.js"></script> -->
-  <!-- <script id="ribbon_piao" src="/static/js/piao.min.js"></script> -->
+  <script id="ribbon_piao" mobile="false" src="/static/js/piao.min.js"></script>
 </body>
 </html>

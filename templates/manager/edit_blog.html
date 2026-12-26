@@ -27,6 +27,7 @@
       <div class="col-12">
         <div class="card-box">
           <form class="form-horizontal" action="{% url 'blog_edit' item_id %}" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
             <input type="hidden" name="editor" value="{{ article.editor }}">
             <div class="form-group">
               <h5>标题 <span class="text-danger">*</span></h5>

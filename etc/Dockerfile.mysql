@@ -1,0 +1,29 @@
+FROM mysql:8.4 AS runtime
+
+# 删除 mysql-shell（约 500MB）以及运行时用不到的包管理器和依赖库
+RUN microdnf remove -y mysql-shell \
+    && rpm -e --nodeps \
+      microdnf libdnf librepo libmodulemd libsolv \
+      rpm rpm-libs oraclelinux-release-el9 oraclelinux-release redhat-release dnf-data \
+      glib2 gobject-introspection libpeas \
+      gnupg2 gpgme libassuan libksba npth \
+      file-libs libxml2 libarchive \
+      curl libcurl libssh libssh-config libnghttp2 libpsl libidn2 libunistring \
+      gnutls p11-kit p11-kit-trust nettle libtasn1 \
+      krb5-libs libtirpc cyrus-sasl-lib \
+      shadow-utils systemd-libs \
+    && rm -rf /var/cache/dnf /var/cache/yum /var/lib/rpm \
+       /usr/share/doc /usr/share/man /usr/share/info /usr/share/locale /usr/share/licenses \
+       /usr/bin/mysql_migrate_keyring /usr/bin/mysql_config
+
+# 复制到空镜像，让上面的删除真正减少体积
+FROM scratch
+COPY --from=runtime / /
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    GOSU_VERSION=1.19 \
+    MYSQL_MAJOR=8.4 \
+    MYSQL_VERSION=8.4.13.1-1.el9
+EXPOSE 3306 33060
+VOLUME /var/lib/mysql
+ENTRYPOINT ["docker-entrypoint.sh"]
+CMD ["mysqld"]

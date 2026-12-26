@@ -1,4 +1,5 @@
 <form class="form-horizontal" id="comment_form" enctype="multipart/form-data">
+  {% csrf_token %}
   <div class="form-row">
     <input type="text" placeholder="我们该如何称呼您？" class="col-md-4 comment-input" name="nickname" required="required" />
     <input type="email" placeholder="真实的邮箱可接到通知哦~" class="col-md-4 comment-input" name="email" required="required" />

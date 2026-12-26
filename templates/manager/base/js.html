@@ -10,19 +10,23 @@
 <script src="/static/manager/js/jquery.slimscroll.js"></script>
 <script src="/static/manager/js/jquery.scrollTo.min.js"></script>
 
-<!-- Required datatable js -->
-<script src="/static/manager/plugins/datatables/jquery.dataTables.min.js"></script>
-<script src="/static/manager/plugins/datatables/dataTables.bootstrap4.min.js"></script>
-<!-- Buttons examples -->
-<script src="/static/manager/plugins/datatables/dataTables.buttons.min.js"></script>
-<script src="/static/manager/plugins/datatables/buttons.bootstrap4.min.js"></script>
-<script src="/static/manager/plugins/datatables/jszip.min.js"></script>
-<script src="/static/manager/plugins/datatables/pdfmake.min.js"></script>
-<script src="/static/manager/plugins/datatables/vfs_fonts.js"></script>
-<script src="/static/manager/plugins/datatables/buttons.html5.min.js"></script>
-<script src="/static/manager/plugins/datatables/buttons.print.min.js"></script>
 
 <!-- App js -->
 <script src="/static/manager/js/jquery.core.js"></script>
 <script src="/static/manager/js/jquery.app.js"></script>
 <script src="/static/manager/js/main.js"></script>
+<script>
+(function () {
+  function csrfToken() {
+    var match = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+    return match ? decodeURIComponent(match[1]) : '';
+  }
+  if (window.jQuery) {
+    jQuery(document).ajaxSend(function (event, xhr, settings) {
+      if (!/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type)) {
+        xhr.setRequestHeader('X-CSRFToken', csrfToken());
+      }
+    });
+  }
+})();
+</script>

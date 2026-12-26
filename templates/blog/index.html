@@ -99,9 +99,9 @@
             <div class="entry-content">
               <p class="MsoNormal">
                 {% if article.editor == 1 %}
-                  {{ article.content|truncatewords_html:15|safe }}
+                  {{ article.excerpt|sanitize_html|truncatewords_html:15 }}
                 {% elif article.editor == 2 %}
-                  {{ article.content|markdown_to_html|truncatewords_html:15 }}
+                  {{ article.excerpt|markdown_to_html|truncatewords_html:15 }}
                 {% endif %}
               </p>
               <div class="clearfix"></div>

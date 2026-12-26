@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 
-from __future__ import absolute_import
 from celery.schedules import crontab
 from utils.config import REDIS_HOST, REDIS_PORT
 

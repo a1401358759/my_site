@@ -27,6 +27,7 @@
       <div class="col-12">
         <div class="card-box">
           <form class="form-horizontal" action="{% url 'ownmessage_add' %}" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
             <input type="hidden" name="editor" value="2">
             <div class="form-group">
               <h5>简介 <span class="text-danger">*</span></h5>
