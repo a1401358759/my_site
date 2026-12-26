@@ -51,7 +51,7 @@ services:
 
   redis:
     restart: always
-    image: dhi.io/redis:8.12.2-alpine3.24-dev
+    image: redis:8.6.10-alpine3.23
     ports:
       - "6380:6379"
     volumes:
