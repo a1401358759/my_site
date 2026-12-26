@@ -38,7 +38,6 @@ services:
       context: etc
       dockerfile: Dockerfile.mysql
     image: mysql-lite:8.4
-    command: --mysql-native-password=ON
     container_name: mysql
     restart: always
     ports:
