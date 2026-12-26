@@ -32,22 +32,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY requirements.txt .
 RUN --mount=type=bind,from=builder,source=/wheels,target=/wheels \
-    pip install --no-index --no-compile --find-links=/wheels -r requirements.txt \
-    && rm -rf /usr/local/lib/python3.14/site-packages/django/contrib/admin \
-       /usr/local/lib/python3.14/site-packages/django/contrib/admindocs \
-       /usr/local/lib/python3.14/site-packages/django/contrib/flatpages \
-       /usr/local/lib/python3.14/site-packages/django/contrib/gis \
-       /usr/local/lib/python3.14/site-packages/django/contrib/humanize \
-       /usr/local/lib/python3.14/site-packages/django/contrib/postgres \
-       /usr/local/lib/python3.14/site-packages/django/contrib/redirects \
-       /usr/local/lib/python3.14/site-packages/zope/interface/tests \
-       /usr/local/lib/python3.14/site-packages/gevent/tests \
-       /usr/local/lib/python3.14/site-packages/certifi/tests \
-       /usr/local/lib/python3.14/site-packages/supervisor/tests \
-       /usr/local/lib/python3.14/site-packages/greenlet/tests \
-       /usr/local/bin/django-admin \
-    && find /usr/local/lib/python3.14/site-packages/django/conf/locale -mindepth 1 -maxdepth 1 -type d \
-       ! -name zh_Hans ! -name en -exec rm -rf {} +
+    pip install --no-index --no-compile --find-links=/wheels -r requirements.txt
 
 COPY . /app/
 RUN chmod +x /app/run.sh
