@@ -38,21 +38,7 @@ cd my_site
 cp .env.example .env
 ```
 
-主要变量：
-
-```env
-DEBUG=False
-DJANGO_SECRET_KEY=随便生成一个长随机字符串
-MYSQL_USER=admin
-MYSQL_PASSWORD=数据库应用用户密码
-MYSQL_ROOT_PASSWORD=MySQL root 密码
-REDIS_PORT=6379
-QINIU_ACCESS_KEY=七牛 AccessKey
-QINIU_SECRET_KEY=七牛 SecretKey
-MAIL_PASSWORD=QQ 邮箱授权码
-BAIDU_PUSH_TOKEN=百度推送 token，可为空
-CORS_ALLOWED_ORIGINS=https://yangsihan.com,https://www.yangsihan.com
-```
+需要填写的变量见 `.env.example`，按实际环境填写，不要把 `.env` 提交到仓库。变量包括：`DEBUG`、`DJANGO_SECRET_KEY`、`MYSQL_USER`、`MYSQL_PASSWORD`、`MYSQL_ROOT_PASSWORD`、`REDIS_PORT`、`QINIU_ACCESS_KEY`、`QINIU_SECRET_KEY`、`MAIL_PASSWORD`、`BAIDU_PUSH_TOKEN`、`CORS_ALLOWED_ORIGINS`。
 
 - `DEBUG=False` 时必须设置 `DJANGO_SECRET_KEY`，否则服务不会启动
 - `MYSQL_HOST` 默认是 `mysql`（compose 内部服务名），`REDIS_PORT` 填 `6379`
@@ -75,12 +61,7 @@ docker compose up -d --build
 
 如果数据库卷是从旧版 MySQL 8.0 升级过来的，旧账号可能是 `mysql_native_password`，需要进入 MySQL 改成 `caching_sha2_password`：
 
-```sql
-ALTER USER 'admin'@'%' IDENTIFIED WITH caching_sha2_password BY '你的应用用户密码';
-ALTER USER 'root'@'%' IDENTIFIED WITH caching_sha2_password BY '你的root密码';
-ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY '你的root密码';
-FLUSH PRIVILEGES;
-```
+进入 MySQL 把 `root`、`admin` 账号的认证插件改为 `caching_sha2_password`，密码保持 `.env` 里原来的值，不需要改动应用配置。
 
 ## 方式二：本地开发
 
@@ -107,14 +88,12 @@ CREATE DATABASE `my_site` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_
 
 ```bash
 export DEBUG=True
-export DJANGO_SECRET_KEY=your-long-random-secret-key
 export MYSQL_HOST=127.0.0.1
 export MYSQL_PORT=3306
 export MYSQL_DATABASE=my_site
-export MYSQL_USER=root
-export MYSQL_PASSWORD=你的数据库密码
 export REDIS_HOST=127.0.0.1
 export REDIS_PORT=6379
+# 其余敏感变量（DJANGO_SECRET_KEY、MYSQL_USER、MYSQL_PASSWORD 等）请从 .env 读取或自行 export
 
 python3 manage.py migrate
 python3 manage.py runserver
