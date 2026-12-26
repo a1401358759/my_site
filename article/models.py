@@ -133,6 +133,10 @@ class Article(models.Model):  # 文章
         ordering = ['-id']
         verbose_name_plural = "博文管理"
         db_table = "article"
+        indexes = [
+            models.Index(fields=['status', 'publish_time'], name='art_status_pub_idx'),
+            models.Index(fields=['status', 'count'], name='art_status_count_idx'),
+        ]
 
 
 class Links(TimeModelMixin):

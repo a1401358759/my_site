@@ -31,14 +31,12 @@ def clear_cache(*keys):
             cache.delete_pattern(key)
         else:
             cache.delete(key)
-    if any(str(key).startswith('tmp_') for key in keys):
-        cache.delete('tmp_home_feed_meta')
 
 
 def clear_article_caches():
     clear_cache(
         'tmp_archive', 'tmp_new_post', 'tmp_date_list',
-        'tmp_classification', 'tmp_tags', 'tmp_site_stats', 'tmp_home_feed_meta',
+        'tmp_classification', 'tmp_tags', 'tmp_site_stats',
     )
 
 

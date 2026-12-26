@@ -67,6 +67,32 @@ class V1ApiTests(TestCase):
         self.assertEqual(article_item['editor'], EditorKind.Markdown)
         self.assertNotIn('summary_html', article_item)
 
+    def test_meta_feed_endpoint_returns_page_metadata(self):
+        self._create_article('Meta Post', datetime(2024, 4, 10, 12, 0, 0))
+        response = self.client.get('/api/mysite/v1/meta/')
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload['code'], 0)
+        self.assertIn('popular_articles', payload)
+        self.assertIn('classification_list', payload)
+        self.assertIn('tag_list', payload)
+        self.assertIn('link_list', payload)
+        self.assertIn('site_stats', payload)
+
+    def test_home_feed_returns_slim_payload(self):
+        self._create_article('Slim Post', datetime(2024, 4, 10, 12, 0, 0))
+        response = self.client.get('/api/mysite/v1/home/', {'page_num': 1, 'page_size': 8})
+        payload = response.json()
+        self.assertEqual(payload['total'], 1)
+        self.assertIn('articles', payload)
+        self.assertIn('popular_articles', payload)
+        self.assertIn('classification_list', payload)
+        self.assertIn('site_stats', payload)
+        self.assertNotIn('tags', payload['articles'][0])
+        self.assertNotIn('link_list', payload)
+        self.assertNotIn('banner_list', payload)
+        self.assertNotIn('archive_list', payload)
+
     def test_archive_timeline_groups_articles_by_month(self):
         self._create_article('April Post', datetime(2024, 4, 10, 12, 0, 0))
         may_article = self._create_article('May Post', datetime(2024, 5, 8, 9, 30, 0))

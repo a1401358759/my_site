@@ -4,7 +4,7 @@ from datetime import datetime
 import re
 from django.db.models import Q
 from django.db.models import Count, Sum
-from django.db.models.functions import Length, Substr, TruncMonth
+from django.db.models.functions import Length, Substr
 from django.shortcuts import get_object_or_404
 from django.utils.html import strip_tags
 from django.conf import settings
@@ -13,13 +13,12 @@ from django.views.decorators.csrf import csrf_exempt
 from utils.errorcode import ERRORCODE
 from utils.common import form_error
 from utils.dlibs.http.response import http_response
-from utils.dlibs.tools.paginator import paginate
+from utils.dlibs.tools.paginator import normalize_page_size, paginate
 from article.models import (
     Article, CarouselImg, Classification, Tag, Links, OwnerMessage
 )
 from article.constants import BlogStatus, CarouselImgType, EditorKind
-from django.core.cache import cache
-from article.backends import cache_get, get_archieve
+from article.backends import get_archieve
 from article.comments import cached_comment_page, submit_comment
 from article.forms import CommentForm, GetCommentsForm
 from article.sanitize import clean_html
@@ -66,7 +65,7 @@ def _estimate_read_minutes(content, editor):
     return max(1, round(chars / 400 + code_lines / 40))
 
 
-def _serialize_article_list_item(article):
+def _serialize_article_list_item(article, include_tags=True):
     content = getattr(article, 'excerpt', None)
     if content is None:
         content = article.content or ""
@@ -80,13 +79,12 @@ def _serialize_article_list_item(article):
             read_minutes = _estimate_read_minutes(getattr(article, 'content', '') or '', article.editor)
         else:
             read_minutes = max(1, round(content_chars / 400))
-    return {
+    row = {
         "blog_id": article.id,
         "title": article.title,
         "author": article.author.name,
         "classification": article.classification.name,
         "classification_id": article.classification_id,
-        "tags": [item.name for item in article.tags.all()],
         "summary": summary,
         "editor": article.editor,
         "publish_time": article.publish_time.strftime('%Y-%m-%d'),
@@ -94,6 +92,9 @@ def _serialize_article_list_item(article):
         "count": article.count,
         "read_minutes": read_minutes,
     }
+    if include_tags:
+        row["tags"] = [item.name for item in article.tags.all()]
+    return row
 
 
 def _serialize_article_detail(article):
@@ -130,27 +131,37 @@ def _serialize_nav_article(article):
     }
 
 
-def _build_article_queryset(keyword="", tag="", classification="", year=None, month=None, excerpt_only=False):
+def _build_article_queryset(
+    keyword="", tag="", classification="", year=None, month=None,
+    excerpt_only=False, include_tags=True
+):
     query = Q(status=BlogStatus.PUBLISHED)
+    needs_distinct = False
     if keyword:
         query &= (
             Q(title__icontains=keyword) |
             Q(classification__name__icontains=keyword) |
             Q(tags__name__icontains=keyword)
         )
+        needs_distinct = True
     if tag:
         query &= Q(tags__name=tag)
+        needs_distinct = True
     if classification:
         query &= Q(classification__name=classification)
     if year:
         query &= Q(publish_time__year=year)
     if month:
         query &= Q(publish_time__month=month)
-    queryset = Article.objects.select_related('author', 'classification').prefetch_related('tags').filter(query)
+    queryset = Article.objects.select_related('author', 'classification').filter(query)
+    if include_tags:
+        queryset = queryset.prefetch_related('tags')
     queryset = queryset.annotate(content_chars=Length('content'))
     if excerpt_only:
         queryset = queryset.defer('content').annotate(excerpt=Substr('content', 1, 800))
-    return queryset.distinct().order_by('-publish_time')
+    if needs_distinct:
+        queryset = queryset.distinct()
+    return queryset.order_by('-publish_time')
 
 
 def _paginate_articles(article_queryset, page_num, page_size):
@@ -207,6 +218,45 @@ def get_banners(request):
     return http_response(request, statuscode=ERRORCODE.SUCCESS, context=context)
 
 
+def _popular_articles(limit=6):
+    rows = Article.objects.filter(
+        status=BlogStatus.PUBLISHED
+    ).order_by('-count', '-publish_time').values('id', 'title', 'count', 'publish_time')[:limit]
+    return [{
+        'blog_id': row['id'],
+        'title': row['title'],
+        'count': row['count'],
+        'publish_time': row['publish_time'].strftime('%Y-%m-%d'),
+    } for row in rows]
+
+
+def _classification_list_data():
+    return list(Classification.objects.annotate(
+        article_count=Count('article', filter=Q(article__status=BlogStatus.PUBLISHED), distinct=True)
+    ).values('id', 'name', 'article_count').order_by('-article_count', 'id'))
+
+
+def _tag_list_data():
+    return list(Tag.objects.annotate(
+        article_count=Count('article', filter=Q(article__status=BlogStatus.PUBLISHED), distinct=True)
+    ).filter(article_count__gt=0).values('id', 'name', 'article_count').order_by('-article_count', 'id'))
+
+
+def _site_stats_data():
+    stats = Article.objects.filter(status=BlogStatus.PUBLISHED).aggregate(
+        article_count=Count('id'),
+        read_count=Sum('count'),
+    )
+    stats['read_count'] = stats.get('read_count') or 0
+    return stats
+
+
+def _link_list_data():
+    return list(Links.objects.order_by('-weights', 'id').values(
+        'id', 'name', 'link', 'avatar', 'desc', 'email', 'weights'
+    ))
+
+
 def home_feed(request):
     form = HomeFeedForm(request.GET)
     form.is_valid()
@@ -225,10 +275,24 @@ def home_feed(request):
         year=year,
         month=month,
         excerpt_only=True,
+        include_tags=False,
     )
-    article_list, total, total_pages = _paginate_articles(article_queryset, page_num, page_size)
 
-    meta = _home_feed_meta()
+    has_filters = any([keyword, tag, classification, year, month])
+    if has_filters:
+        article_list, total, total_pages = _paginate_articles(article_queryset, page_num, page_size)
+        site_stats = _site_stats_data()
+    else:
+        site_stats = _site_stats_data()
+        total = site_stats['article_count']
+        page_size = normalize_page_size(page_size, 8)
+        total_pages = (total + page_size - 1) // page_size if total else 0
+        if total_pages and page_num > total_pages:
+            page_num = total_pages
+        if page_num < 1:
+            page_num = 1
+        offset = (page_num - 1) * page_size
+        article_list = list(article_queryset[offset:offset + page_size])
 
     return http_response(request, statuscode=ERRORCODE.SUCCESS, context={
         "filters": {
@@ -238,15 +302,10 @@ def home_feed(request):
             "year": year,
             "month": month,
         },
-        "articles": [_serialize_article_list_item(item) for item in article_list],
-        "popular_articles": meta['popular_articles'],
-        "classification_list": meta['classification_list'],
-        "tag_list": meta['tag_list'],
-        "archive_list": meta['archive_list'],
-        "banner_list": meta['banner_list'],
-        "ads_list": meta['ads_list'],
-        "link_list": meta['link_list'],
-        "site_stats": meta['site_stats'],
+        "articles": [_serialize_article_list_item(item, include_tags=False) for item in article_list],
+        "popular_articles": _popular_articles(),
+        "classification_list": _classification_list_data(),
+        "site_stats": site_stats,
         "total": total,
         "total_pages": total_pages,
         "page_num": page_num,
@@ -254,57 +313,14 @@ def home_feed(request):
     })
 
 
-def _home_feed_meta():
-    cached = cache_get('tmp_home_feed_meta')
-    if isinstance(cached, dict):
-        return cached
-    popular_articles = Article.objects.select_related('author', 'classification').prefetch_related('tags').filter(
-        status=BlogStatus.PUBLISHED
-    ).defer('content').annotate(
-        excerpt=Substr('content', 1, 800), content_chars=Length('content')
-    ).order_by('-count', '-publish_time')[:6]
-    classification_list = list(Classification.objects.annotate(
-        article_count=Count('article', filter=Q(article__status=BlogStatus.PUBLISHED), distinct=True)
-    ).values('id', 'name', 'article_count').order_by('-article_count', 'id'))
-    tag_list = list(Tag.objects.annotate(
-        article_count=Count('article', filter=Q(article__status=BlogStatus.PUBLISHED), distinct=True)
-    ).filter(article_count__gt=0).values('id', 'name', 'article_count').order_by('-article_count', 'id'))
-    archive_rows = Article.objects.filter(status=BlogStatus.PUBLISHED).annotate(
-        month=TruncMonth('publish_time')
-    ).values('month').annotate(article_count=Count('id')).order_by('-month')
-    archive_list = []
-    for item in archive_rows:
-        archive_month = item['month']
-        archive_list.append({
-            'year': archive_month.year,
-            'month': archive_month.month,
-            'label': archive_month.strftime('%Y-%m'),
-            'article_count': item['article_count'],
-        })
-    site_stats = Article.objects.filter(status=BlogStatus.PUBLISHED).aggregate(
-        article_count=Count('id'),
-        read_count=Sum('count'),
-    )
-    site_stats['read_count'] = site_stats.get('read_count') or 0
-    meta = {
-        'popular_articles': [_serialize_article_list_item(item) for item in popular_articles],
-        'classification_list': classification_list,
-        'tag_list': tag_list,
-        'archive_list': archive_list,
-        'banner_list': list(CarouselImg.objects.filter(img_type=CarouselImgType.BANNER).order_by('-weights', 'id').values(
-            'id', 'name', 'description', 'path', 'link', 'weights'
-        )),
-        'ads_list': list(CarouselImg.objects.filter(img_type=CarouselImgType.ADS).order_by('-weights', 'id').values(
-            'id', 'name', 'description', 'path', 'link', 'weights'
-        )),
-        'link_list': list(Links.objects.order_by('-weights', 'id').values(
-            'id', 'name', 'link', 'avatar', 'desc', 'email', 'weights'
-        )),
-        'site_stats': site_stats,
-    }
-    cache.set('tmp_home_feed_meta', meta, 3600)
-    return meta
-
+def meta_feed(request):
+    return http_response(request, statuscode=ERRORCODE.SUCCESS, context={
+        "popular_articles": _popular_articles(),
+        "classification_list": _classification_list_data(),
+        "tag_list": _tag_list_data(),
+        "link_list": _link_list_data(),
+        "site_stats": _site_stats_data(),
+    })
 
 def archive_timeline(request):
     archive_data = get_archieve('tmp_archive')
