@@ -1,44 +1,110 @@
-> 当前项目所使用环境：Python 3.14.11，Django 6.1.4
+# 杨学峰博客 · my_site
 
-# 项目介绍
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.14.11-3776AB?logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/Django-6.1.4-092E20?logo=django&logoColor=white" alt="Django" />
+  <img src="https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white" alt="MySQL" />
+  <img src="https://img.shields.io/badge/Redis-8.6-DC382D?logo=redis&logoColor=white" alt="Redis" />
+  <img src="https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white" alt="Docker" />
+  <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License" />
+</p>
 
-##### 1. 后端语言：Python + Django
-##### 2. 前端：Django 模板 + HTML + jQuery + Bootstrap，另提供 `/api/mysite/v1/*` 接口给 React 前端使用
-##### 3. 数据库：MySQL 8.4 + Redis 8
+<p align="center">
+  一个基于 Django 的个人博客系统，包含前台展示、自研管理后台、评论系统、异步任务，以及提供给 React 前端的 REST API。
+</p>
 
-# 实现功能
+---
 
-##### 1. 未使用 Django-admin，自己手写的管理后台，用于文章、友链、背景音乐、轮播图等的在线管理
-##### 2. 实现文章按年月、标签和分类归档，支持按标题、标签、分类搜索
-##### 3. 实现文章标签云功能
-##### 4. 使用站内评论，支持 Markdown、表情、回复、邮件通知和 HTML 过滤
-##### 5. 实现文章阅读量统计，12 小时内连续访问的 IP 只记录一次
-##### 6. 后台使用 editor.md 和 wangEditor，文章代码使用 prism.js 高亮
-##### 7. Celery + Redis + Supervisor 进行异步任务和定时任务的启动和进程管理
-##### 8. 接入[七牛云存储](https://www.qiniu.com/)，文章图片通过接口上传，单文件不超过 5MB
-##### 9. 添加过期提醒，文章长时间未更新在详情页提示
-##### 10. 友情链接随机排序，首页支持彩带效果（移动端关闭）
-##### 11. 数据缓存到 Redis（缓存使用 2 号库，Celery 使用 3、4 号库），后台修改数据时自动清理
-##### 12. 提供 `/api/mysite/v1/*` 接口，支持跨域白名单配置
+## 📖 目录
 
-# 项目部署
+- [项目介绍](#-项目介绍)
+- [功能特性](#-功能特性)
+- [技术栈](#-技术栈)
+- [项目结构](#-项目结构)
+- [快速开始](#-快速开始)
+- [接口说明](#-接口说明)
+- [注意事项](#-注意事项)
+- [捐赠与联系](#-捐赠与联系)
 
-## 方式一：Docker Compose
+## 🚀 项目介绍
 
-1. 在服务器上克隆项目
+| 模块 | 说明 |
+| --- | --- |
+| 后端 | Python + Django |
+| 前台 | Django 模板 + HTML + jQuery + Bootstrap |
+| 管理后台 | 自写后台，支持文章、分类、标签、友链、音乐、轮播图、留言等管理 |
+| 前端接口 | `/api/mysite/v1/*`，供独立 React 前端调用 |
+| 数据库 | MySQL 8.4 + Redis 8 |
+| 异步任务 | Celery + Redis + Supervisor |
+| 对象存储 | 七牛云 |
+| 部署 | Docker Compose / gunicorn + supervisor + nginx |
+
+## ✨ 功能特性
+
+- 🛠️ **自研管理后台**：不使用 Django admin，在线管理文章、友链、背景音乐、轮播图和主人寄语
+- 🗂️ **归档与分类**：文章按年月、标签、分类归档，支持标题、标签、分类搜索
+- 🏷️ **标签云**：标签随机配色和展示
+- 💬 **站内评论**：支持 Markdown、表情、回复、邮件通知和 HTML 过滤
+- 👀 **阅读统计**：文章阅读量统计，12 小时内同一 IP 只记录一次
+- ✍️ **双编辑器**：后台支持 editor.md 和 wangEditor，代码使用 prism.js 高亮
+- ⏰ **定时任务**：Celery + Redis + Supervisor 管理异步邮件和定时任务
+- ☁️ **七牛云上传**：文章图片通过接口上传到七牛云，单文件不超过 5MB
+- 📅 **过期提醒**：文章长时间未更新时在详情页提示
+- 🔗 **友情链接**：友链随机排序
+- ⚡ **Redis 缓存**：缓存使用 2 号库，Celery 使用 3、4 号库，后台修改数据时自动清理
+- 🌐 **开放接口**：提供 `/api/mysite/v1/*` 接口，支持跨域白名单配置
+- 🎀 **页面效果**：首页彩带漂浮效果（移动端自动关闭）
+
+## 🧰 技术栈
+
+<p>
+  <img src="https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/Django-6.1-092E20?logo=django&logoColor=white" />
+  <img src="https://img.shields.io/badge/Celery-5.7-37814A?logo=celery&logoColor=white" />
+  <img src="https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white" />
+  <img src="https://img.shields.io/badge/Redis-8.2-DC382D?logo=redis&logoColor=white" />
+  <img src="https://img.shields.io/badge/nginx-1.25-009639?logo=nginx&logoColor=white" />
+  <img src="https://img.shields.io/badge/jQuery-3.7-0769AD?logo=jquery&logoColor=white" />
+</p>
+
+## 📁 项目结构
+
+```text
+my_site/
+├── api/                  # 前后端分离接口（v1）
+├── article/              # 文章、分类、标签、评论、归档等核心业务
+├── manager/              # 自研管理后台
+├── config/               # Celery、公共配置
+├── my_site/              # Django 配置、路由、WSGI
+├── templates/            # 博客、管理后台、简历模板
+├── static/               # 静态资源
+├── utils/                # 公共工具、日志、异常、发送邮件等
+├── etc/                  # Dockerfile、nginx 配置
+├── docker-compose.yml    # 容器编排
+├── requirements.txt      # Python 依赖
+├── gunicorn.py           # gunicorn 配置
+├── supervisor.conf       # supervisor 配置
+└── run.sh                # 容器启动脚本
+```
+
+## ⚡ 快速开始
+
+### 方式一：Docker Compose（推荐）
+
+1. 克隆项目并进入目录
 
 ```bash
 git clone https://github.com/a1401358759/my_site.git
 cd my_site
 ```
 
-2. 配置环境变量，创建 `.env` 并填写：
+2. 创建环境变量文件
 
 ```bash
 cp .env.example .env
 ```
 
-主要变量：
+需要填写的变量：
 
 ```env
 DEBUG=False
@@ -65,7 +131,7 @@ CORS_ALLOWED_ORIGINS=https://yangsihan.com,https://www.yangsihan.com
 docker compose up -d --build
 ```
 
-也可以用已经推送到阿里云镜像仓库的镜像：
+也可以直接用已经推送到阿里云镜像仓库的镜像：
 
 - 应用镜像：`registry.cn-beijing.aliyuncs.com/yxf-blog/my_site:2.0.0`（支持 amd64 / arm64）
 - MySQL：`mysql-lite:8.4` 使用 `etc/Dockerfile.mysql` 基于官方 `mysql:8.4` 精简构建（支持 amd64 / arm64），也已推送到 `registry.cn-beijing.aliyuncs.com/yxf-blog/mysql-lite:8.4.13`
@@ -82,7 +148,7 @@ ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY '你的ro
 FLUSH PRIVILEGES;
 ```
 
-## 方式二：本地开发
+### 方式二：本地开发
 
 1. 安装 Python 3.14 和 MySQL、Redis，并安装系统依赖（Ubuntu 示例）
 
@@ -122,7 +188,7 @@ python3 manage.py runserver
 
 启动后访问 `http://127.0.0.1:8000` 是博客首页，`http://127.0.0.1:8000/manager/` 是管理后台。
 
-## 方式三：不用 Docker
+### 方式三：不用 Docker
 
 安装 Nginx 和 supervisor，用 gunicorn 启动应用：
 
@@ -134,33 +200,34 @@ supervisord -c supervisor.conf
 
 把 `etc/blog.conf` 复制到 Nginx 配置目录，并按实际域名和证书路径修改。
 
-# 接口说明
+## 🔌 接口说明
 
-- `/api/mysite/v1/home/`：首页文章分页、分类、标签、归档、轮播、友链、统计
-- `/api/mysite/v1/archive/`：归档时间线
-- `/api/mysite/v1/articles/<id>/`：文章详情、上下篇、相关文章
-- `/api/mysite/v1/comments/`：评论列表与提交
-- `/api/mysite/blog-list/`、`/api/mysite/get-banners/`：旧版接口
+| 接口 | 说明 |
+| --- | --- |
+| `/api/mysite/v1/home/` | 首页文章分页、分类、标签、归档、轮播、友链、统计 |
+| `/api/mysite/v1/archive/` | 归档时间线 |
+| `/api/mysite/v1/articles/<id>/` | 文章详情、上下篇、相关文章 |
+| `/api/mysite/v1/comments/` | 评论列表与提交 |
+| `/api/mysite/blog-list/` | 旧版文章列表接口 |
+| `/api/mysite/get-banners/` | 旧版轮播图接口 |
 
-# 注意事项
+## 📝 注意事项
 
 1. 本文档可能尚有遗漏或者不当之处，如遇问题请自行处理或联系作者。
 2. 七牛云、邮箱授权码、百度推送 token、`DJANGO_SECRET_KEY` 都通过环境变量配置，不要写进代码；`BAIDU_PUSH_TOKEN` 为空时跳过推送。
 3. 登录会话也存在 Redis 缓存库中，清空 Redis 后管理后台需要重新登录。
 4. 上传图片接口限制单文件不大于 5MB。
 
-# 捐赠
+## 💰 捐赠与联系
 
 如果您觉得本项目对您有些许帮助，感谢您的捐赠
 
-![微信](https://img.yangsihan.com/2019_02_11_1709097461.png)![支付宝](https://img.yangsihan.com/2019_02_11_1710581136.png)
+![微信](https://img.yangsihan.com/2019_02_11_1709097461.png) ![支付宝](https://img.yangsihan.com/2019_02_11_1710581136.png)
 
-# 联系我
+- 📧 邮箱：13552974161@163.com
+- 🐧 QQ：1401358759
+- 🌐 博客：[www.yangsihan.com](http://www.yangsihan.com)
 
-1. 邮箱：13552974161@163.com
-2. QQ: 1401358759
+## 🙏 致谢
 
-**本人博客地址:** [我的博客](http://www.yangsihan.com)
-
-# 致谢
-开发工具由 [JetBrains <img src="https://img.yangsihan.com/jetbrains-variant-3.png" height="30px" width="30px">](https://www.jetbrains.com/?from=my_site)赞助的 Pycharm
+开发工具由 [JetBrains <img src="https://img.yangsihan.com/jetbrains-variant-3.png" height="30px" width="30px">](https://www.jetbrains.com/?from=my_site) 赞助。
