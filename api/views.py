@@ -32,10 +32,10 @@ def _serialize_article_list_item(article):
     if content is None:
         content = article.content or ""
     if article.editor == EditorKind.RichText:
-        summary = strip_tags(clean_html(content))
+        summary = " ".join(strip_tags(clean_html(content)).split())[:220]
     else:
-        summary = content
-    summary = " ".join(summary.split())[:220]
+        # Markdown 摘要保留换行，前端才能正确渲染标题、列表和代码块
+        summary = (content or "").strip()[:400]
     return {
         "blog_id": article.id,
         "title": article.title,
