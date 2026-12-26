@@ -109,6 +109,17 @@ class PublicGuardTests(TestCase):
         self.assertEqual(_safe_back_url('//evil.example'), '/manager/blog-list/')
         self.assertEqual(_safe_back_url('/manager/blog-list/'), '/manager/blog-list/')
 
+    def test_cors_allows_new_blog_origin(self):
+        response = self.client.get(
+            '/api/mysite/v1/home/?page_num=1&page_size=8',
+            HTTP_ORIGIN='https://blog.yangsihan.com',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.headers.get('Access-Control-Allow-Origin'),
+            'https://blog.yangsihan.com',
+        )
+
     def test_comment_api_rejects_unknown_origin(self):
         response = self.client.post(
             '/api/mysite/v1/comments/',

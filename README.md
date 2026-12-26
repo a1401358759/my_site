@@ -117,7 +117,7 @@ QINIU_ACCESS_KEY=七牛 AccessKey
 QINIU_SECRET_KEY=七牛 SecretKey
 MAIL_PASSWORD=QQ 邮箱授权码
 BAIDU_PUSH_TOKEN=百度推送 token，可为空
-CORS_ALLOWED_ORIGINS=https://yangsihan.com,https://www.yangsihan.com
+CORS_ALLOWED_ORIGINS=https://yangsihan.com,https://www.yangsihan.com,https://blog.yangsihan.com
 ```
 
 - `DEBUG=False` 时必须设置 `DJANGO_SECRET_KEY`，否则服务不会启动

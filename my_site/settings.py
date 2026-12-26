@@ -175,6 +175,9 @@ TEMPLATES = [
     },
 ]
 
+# 新版前端站点地址（用于 sitemap / robots）
+SITE_URL = os.getenv('SITE_URL', 'https://blog.yangsihan.com').rstrip('/')
+
 # cors headers config
 _default_cors_origins = [
     'http://127.0.0.1:5173',
@@ -185,15 +188,14 @@ _default_cors_origins = [
     'https://www.yangsihan.com',
     'https://blog.yangsihan.com',
 ]
-CORS_ALLOWED_ORIGINS = [
+_cors_origins = [
     item.strip()
     for item in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
     if item.strip()
-] or _default_cors_origins
-
-
-# 新版前端站点地址（用于 sitemap / robots）
-SITE_URL = os.getenv('SITE_URL', 'https://blog.yangsihan.com').rstrip('/')
+] or list(_default_cors_origins)
+if SITE_URL.startswith(('http://', 'https://')):
+    _cors_origins.append(SITE_URL)
+CORS_ALLOWED_ORIGINS = list(dict.fromkeys(_cors_origins))
 
 
 # 评论垃圾防护
