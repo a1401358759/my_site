@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import hashlib
 import random
 import string
 from datetime import datetime
@@ -34,11 +35,14 @@ def serialize_comments(comments, include_location=False):
     ])
     comment_list = []
     for item in comments:
+        email = (item.user.email or '').strip().lower()
+        avatar_hash = hashlib.md5(email.encode('utf-8')).hexdigest() if email else ''
         row = {
             'comment_id': item.id,
             'anchor': item.anchor,
             'comment': clean_html(md.convert(item.content)),
             'avatar': item.user.avatar,
+            'avatar_hash': avatar_hash,
             'website': item.user.website,
             'nickname': item.user.nickname,
             'blogger': True if item.user.blogger else False,
