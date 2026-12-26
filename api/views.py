@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 
 from datetime import datetime
+import re
 from django.db.models import Q
 from django.db.models import Count, Sum
-from django.db.models.functions import Substr, TruncMonth
+from django.db.models.functions import Length, Substr, TruncMonth
 from django.shortcuts import get_object_or_404
 from django.utils.html import strip_tags
 from django.conf import settings
@@ -27,15 +28,58 @@ from .forms import (
 )
 
 
+def _plain_text_without_code(content, editor):
+    content = content or ''
+    if editor == EditorKind.RichText:
+        html = clean_html(content)
+        html = re.sub(r'<(pre|code|script|style)\b[^>]*>.*?</\1>', ' ', html, flags=re.S | re.I)
+        return " ".join(strip_tags(html).split())
+
+    text = re.sub(r'```.*?(```|$)', ' ', content, flags=re.S)
+    text = re.sub(r'~~~.*?(~~~|$)', ' ', text, flags=re.S)
+    text = re.sub(r'`[^`]*`', ' ', text)
+    text = re.sub(r'!\[[^\]]*\]\([^)]*\)', ' ', text)
+    text = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', text)
+    text = re.sub(r'^\s{0,3}#{1,6}\s*', '', text, flags=re.M)
+    text = re.sub(r'^\s*[-*+]\s+', '', text, flags=re.M)
+    text = re.sub(r'^\s*\d+\.\s+', '', text, flags=re.M)
+    text = re.sub(r'[>*_~#]', ' ', text)
+    return " ".join(text.split())
+
+
+def _estimate_read_minutes(content, editor):
+    content = content or ''
+    code_lines = 0
+    if editor == EditorKind.RichText:
+        html = clean_html(content)
+        text = re.sub(r'<(pre|code)\b[^>]*>.*?</\1>', ' ', html, flags=re.S | re.I)
+        chars = len(re.sub(r'\s+', '', strip_tags(text)))
+    else:
+        blocks = re.findall(r'```.*?(?:```|$)', content, flags=re.S)
+        for block in blocks:
+            lines = [line for line in block.splitlines()[1:] if line.strip() and line.strip() != '```']
+            code_lines += len(lines)
+        text = re.sub(r'```.*?(```|$)', ' ', content, flags=re.S)
+        text = re.sub(r'!\[[^\]]*\]\([^)]*\)', ' ', text)
+        text = re.sub(r'[#*>`\-\[\]()!]', '', text)
+        chars = len(re.sub(r'\s+', '', text))
+    return max(1, round(chars / 400 + code_lines / 40))
+
+
 def _serialize_article_list_item(article):
     content = getattr(article, 'excerpt', None)
     if content is None:
         content = article.content or ""
-    if article.editor == EditorKind.RichText:
-        summary = " ".join(strip_tags(clean_html(content)).split())[:220]
-    else:
-        # Markdown 摘要保留换行，前端才能正确渲染标题、列表和代码块
-        summary = (content or "").strip()[:400]
+    summary = _plain_text_without_code(content, article.editor)
+    if len(summary) > 110:
+        summary = summary[:110].rstrip() + '…'
+    read_minutes = getattr(article, 'read_minutes', None)
+    if read_minutes is None:
+        content_chars = getattr(article, 'content_chars', None)
+        if content_chars is None:
+            read_minutes = _estimate_read_minutes(getattr(article, 'content', '') or '', article.editor)
+        else:
+            read_minutes = max(1, round(content_chars / 400))
     return {
         "blog_id": article.id,
         "title": article.title,
@@ -48,6 +92,7 @@ def _serialize_article_list_item(article):
         "publish_time": article.publish_time.strftime('%Y-%m-%d'),
         "last_update": article.last_update.strftime('%Y-%m-%d %H:%M'),
         "count": article.count,
+        "read_minutes": read_minutes,
     }
 
 
@@ -71,6 +116,7 @@ def _serialize_article_detail(article):
         "count": article.count,
         "editor": article.editor,
         "status": article.status,
+        "read_minutes": _estimate_read_minutes(article.content, article.editor),
     }
 
 
@@ -101,6 +147,7 @@ def _build_article_queryset(keyword="", tag="", classification="", year=None, mo
     if month:
         query &= Q(publish_time__month=month)
     queryset = Article.objects.select_related('author', 'classification').prefetch_related('tags').filter(query)
+    queryset = queryset.annotate(content_chars=Length('content'))
     if excerpt_only:
         queryset = queryset.defer('content').annotate(excerpt=Substr('content', 1, 800))
     return queryset.distinct().order_by('-publish_time')
@@ -213,7 +260,9 @@ def _home_feed_meta():
         return cached
     popular_articles = Article.objects.select_related('author', 'classification').prefetch_related('tags').filter(
         status=BlogStatus.PUBLISHED
-    ).defer('content').annotate(excerpt=Substr('content', 1, 800)).order_by('-count', '-publish_time')[:6]
+    ).defer('content').annotate(
+        excerpt=Substr('content', 1, 800), content_chars=Length('content')
+    ).order_by('-count', '-publish_time')[:6]
     classification_list = list(Classification.objects.annotate(
         article_count=Count('article', filter=Q(article__status=BlogStatus.PUBLISHED), distinct=True)
     ).values('id', 'name', 'article_count').order_by('-article_count', 'id'))
