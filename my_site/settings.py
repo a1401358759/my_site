@@ -14,101 +14,98 @@ import os
 from pathlib import Path
 from utils.libs.logger import setup_logging
 from utils.config import (
-    MYSQL_HOST, MYSQL_PORT, MYSQL_DATABASE, MYSQL_USER, MYSQL_PASSWORD,
-    REDIS_HOST, REDIS_PORT
+    MYSQL_HOST,
+    MYSQL_PORT,
+    MYSQL_DATABASE,
+    MYSQL_USER,
+    MYSQL_PASSWORD,
+    REDIS_HOST,
+    REDIS_PORT,
 )
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-setup_logging(BASE_DIR / 'logs')
+setup_logging(BASE_DIR / "logs")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/1.7/howto/deployment/checklist/
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'True') == 'True'
+DEBUG = os.getenv("DEBUG", "True") == "True"
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', '')
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
     if DEBUG:
-        SECRET_KEY = 'dev-only-insecure-secret'
+        SECRET_KEY = "dev-only-insecure-secret"
     else:
-        raise RuntimeError('DJANGO_SECRET_KEY is required when DEBUG is False')
-ALLOWED_HOSTS = ['*']
-LOGIN_URL = '/manager/login/'
+        raise RuntimeError("DJANGO_SECRET_KEY is required when DEBUG is False")
+ALLOWED_HOSTS = ["*"]
+LOGIN_URL = "/manager/login/"
 
 # Application definition
 
 INSTALLED_APPS = (
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-    'corsheaders',
-    'bootstrap_pagination',
-    'article',
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "corsheaders",
+    "bootstrap_pagination",
+    "article",
 )
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'corsheaders.middleware.CorsMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'django.middleware.locale.LocaleMiddleware',
-    'utils.dlibs.middleware.request_init.RequestInitMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "utils.dlibs.middleware.request_init.RequestInitMiddleware",
 ]
 # 在Django 3.0.x中XFrameOptionsMiddleware中间件设置X_FRAME_OPTIONS的默认值从SAMEORIGIN更改为DENY
-X_FRAME_OPTIONS = 'SAMEORIGIN'
+X_FRAME_OPTIONS = "SAMEORIGIN"
 
-ROOT_URLCONF = 'my_site.urls'
+ROOT_URLCONF = "my_site.urls"
 
-WSGI_APPLICATION = 'my_site.wsgi.application'
+WSGI_APPLICATION = "my_site.wsgi.application"
 
 # Database
 # https://docs.djangoproject.com/en/1.7/ref/settings/#databases
 
 MYSQLDB_CONNECT_TIMEOUT = 1
 DATABASES = {
-    'default': {
-        'CONN_MAX_AGE': 3600,
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': MYSQL_DATABASE,
-        'USER': MYSQL_USER,
-        'PASSWORD': MYSQL_PASSWORD,
-        'HOST': MYSQL_HOST,
-        'port': MYSQL_PORT,
-        'TEST': {
-            'CHARSET': 'utf8mb4',
-            'COLLATION': 'utf8mb4_general_ci'
-        },
-        'OPTIONS': {
-            'connect_timeout': MYSQLDB_CONNECT_TIMEOUT,
-            'charset': 'utf8mb4'
-        }
+    "default": {
+        "CONN_MAX_AGE": 3600,
+        "ENGINE": "django.db.backends.mysql",
+        "NAME": MYSQL_DATABASE,
+        "USER": MYSQL_USER,
+        "PASSWORD": MYSQL_PASSWORD,
+        "HOST": MYSQL_HOST,
+        "port": MYSQL_PORT,
+        "TEST": {"CHARSET": "utf8mb4", "COLLATION": "utf8mb4_general_ci"},
+        "OPTIONS": {"connect_timeout": MYSQLDB_CONNECT_TIMEOUT, "charset": "utf8mb4"},
     }
 }
 
 # session设置
-SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
-SESSION_EXPIRE_AT_BROWSER_CLOSE = False   # 是否将session有效期设置为到浏览器关闭为止
+SESSION_ENGINE = "django.contrib.sessions.backends.cache"
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False  # 是否将session有效期设置为到浏览器关闭为止
 SESSION_COOKIE_AGE = 24 * 60 * 60  # 当上例为False时，此项生效，单位为秒
 CACHES = {
-    'default': {
-        'BACKEND': 'django_redis.cache.RedisCache',  # django-redis==4.11.0支持Django3.0+
-        'LOCATION': f'redis://{REDIS_HOST}:{REDIS_PORT}/2',
-        'OPTIONS': {
-            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
-            'PASSWORD': '',
-            'CONNECTION_POOL_KWARGS': {
-                'max_connections': 100
-            },
-        }
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",  # django-redis==4.11.0支持Django3.0+
+        "LOCATION": f"redis://{REDIS_HOST}:{REDIS_PORT}/2",
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+            "PASSWORD": "",
+            "CONNECTION_POOL_KWARGS": {"max_connections": 100},
+        },
     },
 }
 
@@ -120,25 +117,25 @@ from config.celery_conf import *
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
 
 # Internationalization
 # https://docs.djangoproject.com/en/1.7/topics/i18n/
 
-LANGUAGE_CODE = 'zh-hans'
+LANGUAGE_CODE = "zh-hans"
 
-TIME_ZONE = 'Asia/Shanghai'
+TIME_ZONE = "Asia/Shanghai"
 
 USE_I18N = True
 
@@ -147,53 +144,53 @@ USE_TZ = False
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/1.7/howto/static-files/
 
-STATIC_URL = '/static/'
-STATIC_ROOT = os.path.join(BASE_DIR, 'static/')
+STATIC_URL = "/static/"
+STATIC_ROOT = os.path.join(BASE_DIR, "static/")
 # runserver 默认不查找 STATIC_ROOT。线上静态文件实际由 Django 从该目录提供，不能改路径。
 STATICFILES_FINDERS = [
-    'django.contrib.staticfiles.finders.FileSystemFinder',
-    'django.contrib.staticfiles.finders.AppDirectoriesFinder',
-    'my_site.static_finders.StaticRootFinder',
+    "django.contrib.staticfiles.finders.FileSystemFinder",
+    "django.contrib.staticfiles.finders.AppDirectoriesFinder",
+    "my_site.static_finders.StaticRootFinder",
 ]
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': ['templates'],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.debug',
-                'django.template.context_processors.media',
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": ["templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.media",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
 ]
 
 # 新版前端站点地址（用于 sitemap / robots）
-SITE_URL = os.getenv('SITE_URL', 'https://blog.yangsihan.com').rstrip('/')
+SITE_URL = os.getenv("SITE_URL", "https://blog.yangsihan.com").rstrip("/")
 
 # cors headers config
 _default_cors_origins = [
-    'http://127.0.0.1:5173',
-    'http://localhost:5173',
-    'http://127.0.0.1:8080',
-    'http://localhost:8080',
-    'https://yangsihan.com',
-    'https://www.yangsihan.com',
-    'https://blog.yangsihan.com',
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+    "http://127.0.0.1:8080",
+    "http://localhost:8080",
+    "https://yangsihan.com",
+    "https://www.yangsihan.com",
+    "https://blog.yangsihan.com",
 ]
 _cors_origins = [
     item.strip()
-    for item in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
+    for item in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
     if item.strip()
 ] or list(_default_cors_origins)
-if SITE_URL.startswith(('http://', 'https://')):
+if SITE_URL.startswith(("http://", "https://")):
     _cors_origins.append(SITE_URL)
 CORS_ALLOWED_ORIGINS = list(dict.fromkeys(_cors_origins))
 
@@ -204,39 +201,39 @@ COMMENT_MAX_AGE_SECONDS = 24 * 60 * 60
 COMMENT_DUPLICATE_WINDOW_MINUTES = 10
 COMMENT_MAX_LINKS = 2
 COMMENT_BLOCKED_EMAIL_DOMAINS = [
-    'email.tst',
-    'mailinator.com',
-    'guerrillamail.com',
-    '10minutemail.com',
-    'tempmail.com',
-    'temp-mail.org',
-    'yopmail.com',
-    'trashmail.com',
-    'sharklasers.com',
-    'fakeinbox.com',
-    'maildrop.cc',
-    'dispostable.com',
-    'getnada.com',
+    "email.tst",
+    "mailinator.com",
+    "guerrillamail.com",
+    "10minutemail.com",
+    "tempmail.com",
+    "temp-mail.org",
+    "yopmail.com",
+    "trashmail.com",
+    "sharklasers.com",
+    "fakeinbox.com",
+    "maildrop.cc",
+    "dispostable.com",
+    "getnada.com",
 ]
 COMMENT_SPAM_KEYWORDS = [
-    '加微信',
-    '加v',
-    '加V',
-    '代写',
-    '博彩',
-    '棋牌',
-    '刷单',
-    '兼职',
-    '免费领取',
-    '点击领取',
-    '成人视频',
-    '色情',
-    '赌博',
-    '办证',
-    '贷款',
-    '发票',
-    'Telegram',
-    'telegram',
-    'whatsapp',
-    'QQ群',
+    "加微信",
+    "加v",
+    "加V",
+    "代写",
+    "博彩",
+    "棋牌",
+    "刷单",
+    "兼职",
+    "免费领取",
+    "点击领取",
+    "成人视频",
+    "色情",
+    "赌博",
+    "办证",
+    "贷款",
+    "发票",
+    "Telegram",
+    "telegram",
+    "whatsapp",
+    "QQ群",
 ]

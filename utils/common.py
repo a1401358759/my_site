@@ -1,6 +1,3 @@
-# -*- coding: utf-8 -*-
-
-
 def form_error(form_info):
     error_str = []
     for k, v in form_info.errors.items():

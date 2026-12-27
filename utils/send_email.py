@@ -74,7 +74,10 @@ class MailTemplate(object):
 
 
 def render_mail(template, **kwargs):
-    safe = {key: escape(value) if isinstance(value, str) else value for key, value in kwargs.items()}
+    safe = {
+        key: escape(value) if isinstance(value, str) else value
+        for key, value in kwargs.items()
+    }
     return template.format(**safe)
 
 
@@ -88,7 +91,12 @@ class SendEmailClient(object):
     def send_email(self, subject, receivers, mail_body):
         if not self.mail_pass:
             error = "MAIL_PASSWORD 未配置"
-            logger.error("邮件发送失败 subject={} receivers={} error={}", subject, receivers, error)
+            logger.error(
+                "邮件发送失败 subject={} receivers={} error={}",
+                subject,
+                receivers,
+                error,
+            )
             return False, error
         message = MIMEText(mail_body, _subtype="html", _charset="utf-8")
         message["Subject"] = subject
@@ -103,7 +111,9 @@ class SendEmailClient(object):
             logger.info("邮件发送成功 subject={} receivers={}", subject, receivers)
             return True, ""
         except Exception as exc:
-            logger.exception("邮件发送失败 subject={} receivers={} error={}", subject, receivers, exc)
+            logger.exception(
+                "邮件发送失败 subject={} receivers={} error={}", subject, receivers, exc
+            )
             if smtp_obj is not None:
                 try:
                     smtp_obj.quit()

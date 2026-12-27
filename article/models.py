@@ -1,5 +1,3 @@
-# coding: utf-8
-
 from datetime import datetime
 from django.db import models
 from django.db.models import Count
@@ -11,9 +9,9 @@ from utils.dlibs.models.mixins import TimeModelMixin
 
 
 class Author(TimeModelMixin):
-    name = models.CharField(max_length=30, verbose_name='姓名')
-    email = models.EmailField(blank=True, verbose_name='邮件')
-    website = models.URLField(blank=True, verbose_name='个人网站')
+    name = models.CharField(max_length=30, verbose_name="姓名")
+    email = models.EmailField(blank=True, verbose_name="邮件")
+    website = models.URLField(blank=True, verbose_name="个人网站")
 
     def __str__(self):
         return self.name
@@ -24,11 +22,19 @@ class Author(TimeModelMixin):
 
 
 class OwnerMessage(models.Model):
-    summary = models.CharField(max_length=100, verbose_name='简介', blank=True, null=True)
-    message = models.TextField(verbose_name='寄语', default="")
-    editor = models.SmallIntegerField(verbose_name='编辑器类型', choices=EditorKind.CHOICES, default=EditorKind.RichText)
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name='创建时间')
-    last_update = models.DateTimeField(verbose_name='最后修改时间', default=datetime.now)
+    summary = models.CharField(
+        max_length=100, verbose_name="简介", blank=True, null=True
+    )
+    message = models.TextField(verbose_name="寄语", default="")
+    editor = models.SmallIntegerField(
+        verbose_name="编辑器类型",
+        choices=EditorKind.CHOICES,
+        default=EditorKind.RichText,
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
+    last_update = models.DateTimeField(
+        verbose_name="最后修改时间", default=datetime.now
+    )
 
     def __str__(self):
         return self.message
@@ -39,10 +45,10 @@ class OwnerMessage(models.Model):
 
 
 class Tag(TimeModelMixin):
-    name = models.CharField(max_length=20, blank=True, verbose_name='标签名')
+    name = models.CharField(max_length=20, blank=True, verbose_name="标签名")
 
     def get_absolute_url(self):
-        return reverse("tagDetail", kwargs={'tag': self.name})
+        return reverse("tagDetail", kwargs={"tag": self.name})
 
     def __str__(self):
         return self.name
@@ -64,19 +70,26 @@ class Classification(TimeModelMixin):
 
 
 class ArticleManager(models.Model):
-
     @classmethod
-    def get_article_by_date(cls):  # 实现文章的按月归档, 返回 月份以及对应的文章数  如: [[2015.5,5],[2015.4,5]] ,
-        rows = Article.objects.filter(status=BlogStatus.PUBLISHED).annotate(
-            month=TruncMonth('publish_time')
-        ).values('month').annotate(article_count=Count('id')).order_by('-month')
-        return [[item['month'], item['article_count']] for item in rows]
+    def get_article_by_date(
+        cls,
+    ):  # 实现文章的按月归档, 返回 月份以及对应的文章数  如: [[2015.5,5],[2015.4,5]] ,
+        rows = (
+            Article.objects.filter(status=BlogStatus.PUBLISHED)
+            .annotate(month=TruncMonth("publish_time"))
+            .values("month")
+            .annotate(article_count=Count("id"))
+            .order_by("-month")
+        )
+        return [[item["month"], item["article_count"]] for item in rows]
 
     @classmethod
     def get_article_by_archive(cls):  # 返回一个字典,一个时间点,对应一个文章列表
-        articles = Article.objects.filter(status=BlogStatus.PUBLISHED).only(
-            'id', 'title', 'publish_time', 'count'
-        ).order_by('-publish_time')
+        articles = (
+            Article.objects.filter(status=BlogStatus.PUBLISHED)
+            .only("id", "title", "publish_time", "count")
+            .order_by("-publish_time")
+        )
         dicts = OrderedDict()
         for article in articles:
             month = article.publish_time.date().replace(day=1)
@@ -85,25 +98,40 @@ class ArticleManager(models.Model):
 
 
 class Article(models.Model):  # 文章
-    title = models.CharField(max_length=100, verbose_name='标题')
-    author = models.ForeignKey(Author, verbose_name='作者', on_delete=models.CASCADE)
-    tags = models.ManyToManyField(Tag, blank=True, verbose_name='标签')  # 标签
-    classification = models.ForeignKey(Classification, verbose_name='分类', on_delete=models.CASCADE)  # 分类
-    content = models.TextField(verbose_name='文章内容', default="")
-    publish_time = models.DateTimeField(auto_now_add=True, verbose_name='发表时间')
-    last_update = models.DateTimeField(verbose_name='最后修改时间', default=datetime.now)
-    count = models.IntegerField(default=0, verbose_name='文章点击数')  # 文章点击数,但未实现统计文章点击数的功能
-    editor = models.SmallIntegerField(verbose_name='编辑器类型', choices=EditorKind.CHOICES, default=EditorKind.RichText)
-    status = models.SmallIntegerField(verbose_name="状态", choices=BlogStatus.CHOICES, default=BlogStatus.PUBLISHED)
+    title = models.CharField(max_length=100, verbose_name="标题")
+    author = models.ForeignKey(Author, verbose_name="作者", on_delete=models.CASCADE)
+    tags = models.ManyToManyField(Tag, blank=True, verbose_name="标签")  # 标签
+    classification = models.ForeignKey(
+        Classification, verbose_name="分类", on_delete=models.CASCADE
+    )  # 分类
+    content = models.TextField(verbose_name="文章内容", default="")
+    publish_time = models.DateTimeField(auto_now_add=True, verbose_name="发表时间")
+    last_update = models.DateTimeField(
+        verbose_name="最后修改时间", default=datetime.now
+    )
+    count = models.IntegerField(
+        default=0, verbose_name="文章点击数"
+    )  # 文章点击数,但未实现统计文章点击数的功能
+    editor = models.SmallIntegerField(
+        verbose_name="编辑器类型",
+        choices=EditorKind.CHOICES,
+        default=EditorKind.RichText,
+    )
+    status = models.SmallIntegerField(
+        verbose_name="状态", choices=BlogStatus.CHOICES, default=BlogStatus.PUBLISHED
+    )
     date_list = ArticleManager()  # 自定义的管理器
 
     def get_absolute_url(self):
-        return reverse("detail", kwargs={
-            'year': self.publish_time.year,
-            'month': self.publish_time.strftime('%m'),
-            'day': self.publish_time.strftime('%d'),
-            'id': self.id
-        })
+        return reverse(
+            "detail",
+            kwargs={
+                "year": self.publish_time.year,
+                "month": self.publish_time.strftime("%m"),
+                "day": self.publish_time.strftime("%d"),
+                "id": self.id,
+            },
+        )
 
     def get_tags(self):  # 返回一个文章对应的所有标签
         tag = self.tags.all()
@@ -117,25 +145,31 @@ class Article(models.Model):  # 文章
         super(Article, self).save()
 
     def get_before_article(self):  # 返回当前文章的前一篇文章
-        return Article.objects.filter(
-            status=BlogStatus.PUBLISHED, id__lt=self.id
-        ).only('id', 'title', 'publish_time').order_by('-id').first()
+        return (
+            Article.objects.filter(status=BlogStatus.PUBLISHED, id__lt=self.id)
+            .only("id", "title", "publish_time")
+            .order_by("-id")
+            .first()
+        )
 
     def get_after_article(self):  # 返回当前文章的后一篇文章
-        return Article.objects.filter(
-            status=BlogStatus.PUBLISHED, id__gt=self.id
-        ).only('id', 'title', 'publish_time').order_by('id').first()
+        return (
+            Article.objects.filter(status=BlogStatus.PUBLISHED, id__gt=self.id)
+            .only("id", "title", "publish_time")
+            .order_by("id")
+            .first()
+        )
 
     def __str__(self):
         return self.title
 
     class Meta:
-        ordering = ['-id']
+        ordering = ["-id"]
         verbose_name_plural = "博文管理"
         db_table = "article"
         indexes = [
-            models.Index(fields=['status', 'publish_time'], name='art_status_pub_idx'),
-            models.Index(fields=['status', 'count'], name='art_status_count_idx'),
+            models.Index(fields=["status", "publish_time"], name="art_status_pub_idx"),
+            models.Index(fields=["status", "count"], name="art_status_count_idx"),
         ]
 
 
@@ -143,12 +177,19 @@ class Links(TimeModelMixin):
     """
     友情链接
     """
-    name = models.CharField(max_length=50, verbose_name='网站名称')
-    link = models.CharField(max_length=100, verbose_name='网站地址')
-    avatar = models.CharField(max_length=100, verbose_name='网站图标', default="", blank=True)
-    desc = models.CharField(max_length=200, verbose_name='网站描述', default="", blank=True)
-    weights = models.SmallIntegerField(default=10, verbose_name='权重', blank=True, null=True)
-    email = models.EmailField(verbose_name='联系邮箱', null=True, blank=True)
+
+    name = models.CharField(max_length=50, verbose_name="网站名称")
+    link = models.CharField(max_length=100, verbose_name="网站地址")
+    avatar = models.CharField(
+        max_length=100, verbose_name="网站图标", default="", blank=True
+    )
+    desc = models.CharField(
+        max_length=200, verbose_name="网站描述", default="", blank=True
+    )
+    weights = models.SmallIntegerField(
+        default=10, verbose_name="权重", blank=True, null=True
+    )
+    email = models.EmailField(verbose_name="联系邮箱", null=True, blank=True)
 
     def __str__(self):
         return self.name
@@ -162,12 +203,21 @@ class CarouselImg(TimeModelMixin):
     """
     轮播图管理
     """
-    name = models.CharField(max_length=50, verbose_name='图片名称')
-    description = models.CharField(max_length=100, verbose_name='图片描述')
-    path = models.CharField(max_length=100, verbose_name='图片地址')
-    link = models.CharField(max_length=200, verbose_name='图片外链', default="", null=True, blank=True)
-    weights = models.SmallIntegerField(default=10, verbose_name='图片权重', blank=True, null=True)
-    img_type = models.SmallIntegerField(verbose_name="类型", choices=CarouselImgType.CHOICES, default=CarouselImgType.BANNER)
+
+    name = models.CharField(max_length=50, verbose_name="图片名称")
+    description = models.CharField(max_length=100, verbose_name="图片描述")
+    path = models.CharField(max_length=100, verbose_name="图片地址")
+    link = models.CharField(
+        max_length=200, verbose_name="图片外链", default="", null=True, blank=True
+    )
+    weights = models.SmallIntegerField(
+        default=10, verbose_name="图片权重", blank=True, null=True
+    )
+    img_type = models.SmallIntegerField(
+        verbose_name="类型",
+        choices=CarouselImgType.CHOICES,
+        default=CarouselImgType.BANNER,
+    )
 
     def __str__(self):
         return self.name
@@ -181,11 +231,16 @@ class Music(TimeModelMixin):
     """
     背景音乐管理
     """
-    name = models.CharField(max_length=50, verbose_name='音乐名称')
-    url = models.CharField(max_length=100, verbose_name='音乐地址')
-    cover = models.CharField(max_length=100, verbose_name='音乐封面')
-    artist = models.CharField(max_length=100, verbose_name='艺术家', blank=True, null=True, default="")
-    lrc = models.CharField(max_length=100, verbose_name='音乐歌词', blank=True, null=True, default="")
+
+    name = models.CharField(max_length=50, verbose_name="音乐名称")
+    url = models.CharField(max_length=100, verbose_name="音乐地址")
+    cover = models.CharField(max_length=100, verbose_name="音乐封面")
+    artist = models.CharField(
+        max_length=100, verbose_name="艺术家", blank=True, null=True, default=""
+    )
+    lrc = models.CharField(
+        max_length=100, verbose_name="音乐歌词", blank=True, null=True, default=""
+    )
 
     def __str__(self):
         return self.name
@@ -199,7 +254,8 @@ class Subscription(TimeModelMixin):
     """
     邮件订阅
     """
-    email = models.EmailField(verbose_name='订阅邮箱')
+
+    email = models.EmailField(verbose_name="订阅邮箱")
 
     class Meta:
         verbose_name_plural = "邮件订阅"
@@ -210,6 +266,7 @@ class Visitor(TimeModelMixin):
     """
     访客表
     """
+
     nickname = models.CharField(max_length=50)
     avatar = models.CharField(max_length=100)
     email = models.EmailField()
@@ -225,18 +282,29 @@ class Comments(TimeModelMixin):
     """
     评论表
     """
+
     user = models.ForeignKey(Visitor, on_delete=models.CASCADE)
-    reply_to = models.ForeignKey(Visitor, null=True, blank=True, related_name='replyers', on_delete=models.CASCADE)
+    reply_to = models.ForeignKey(
+        Visitor,
+        null=True,
+        blank=True,
+        related_name="replyers",
+        on_delete=models.CASCADE,
+    )
     content = models.TextField()
-    parent = models.ForeignKey('self', null=True, blank=True, related_name='children', on_delete=models.CASCADE)
-    target = models.CharField(max_length=100, blank=True, null=True, db_index=True)  # 唯一标识
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, related_name="children", on_delete=models.CASCADE
+    )
+    target = models.CharField(
+        max_length=100, blank=True, null=True, db_index=True
+    )  # 唯一标识
     anchor = models.CharField(max_length=20, blank=True, null=True)
     ip_address = models.CharField(max_length=45, blank=True, null=True)
     country = models.CharField(max_length=20, blank=True, null=True)
     province = models.CharField(max_length=30, blank=True, null=True)
     city = models.CharField(max_length=30, blank=True, null=True)
     status = models.SmallIntegerField(
-        verbose_name='审核状态',
+        verbose_name="审核状态",
         choices=CommentStatus.CHOICES,
         default=CommentStatus.APPROVED,
         db_index=True,

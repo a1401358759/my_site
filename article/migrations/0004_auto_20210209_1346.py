@@ -4,54 +4,53 @@ from django.db import migrations
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('article', '0003_auto_20200421_1340'),
+        ("article", "0003_auto_20200421_1340"),
     ]
 
     operations = [
         migrations.AlterModelTable(
-            name='article',
-            table='article',
+            name="article",
+            table="article",
         ),
         migrations.AlterModelTable(
-            name='author',
-            table='author',
+            name="author",
+            table="author",
         ),
         migrations.AlterModelTable(
-            name='carouselimg',
-            table='carousel_img',
+            name="carouselimg",
+            table="carousel_img",
         ),
         migrations.AlterModelTable(
-            name='classification',
-            table='classification',
+            name="classification",
+            table="classification",
         ),
         migrations.AlterModelTable(
-            name='comments',
-            table='comment',
+            name="comments",
+            table="comment",
         ),
         migrations.AlterModelTable(
-            name='links',
-            table='links',
+            name="links",
+            table="links",
         ),
         migrations.AlterModelTable(
-            name='music',
-            table='music',
+            name="music",
+            table="music",
         ),
         migrations.AlterModelTable(
-            name='ownermessage',
-            table='owner_message',
+            name="ownermessage",
+            table="owner_message",
         ),
         migrations.AlterModelTable(
-            name='subscription',
-            table='subscription',
+            name="subscription",
+            table="subscription",
         ),
         migrations.AlterModelTable(
-            name='tag',
-            table='tag',
+            name="tag",
+            table="tag",
         ),
         migrations.AlterModelTable(
-            name='visitor',
-            table='visitor',
+            name="visitor",
+            table="visitor",
         ),
     ]

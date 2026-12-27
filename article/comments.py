@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 import hashlib
 import random
 import re
@@ -79,14 +77,18 @@ def send_pending_notification(comment, reason):
         review_url=review_url,
         site_url=_site_url(),
     )
-    return _send_email(BLOGGER_EMAIL, mail_body, subject="📝「杨学峰博客」有新的评论待审核")
+    return _send_email(
+        BLOGGER_EMAIL, mail_body, subject="📝「杨学峰博客」有新的评论待审核"
+    )
 
 
 def _email_domain_blocked(email):
     domain = (email or "").strip().lower().rsplit("@", 1)[-1]
     if not domain:
         return False
-    blocked = [item.lower() for item in getattr(settings, "COMMENT_BLOCKED_EMAIL_DOMAINS", [])]
+    blocked = [
+        item.lower() for item in getattr(settings, "COMMENT_BLOCKED_EMAIL_DOMAINS", [])
+    ]
     return any(domain == item or domain.endswith("." + item) for item in blocked)
 
 
@@ -130,7 +132,9 @@ def serialize_comments(comments, include_location=False):
         email = (item.user.email or "").strip().lower()
         nickname = (item.user.nickname or "").strip()
         avatar_seed = f"{email}|{nickname}" if email else nickname
-        avatar_hash = hashlib.md5(avatar_seed.encode("utf-8")).hexdigest() if avatar_seed else ""
+        avatar_hash = (
+            hashlib.md5(avatar_seed.encode("utf-8")).hexdigest() if avatar_seed else ""
+        )
         row = {
             "comment_id": item.id,
             "anchor": item.anchor,
@@ -145,14 +149,18 @@ def serialize_comments(comments, include_location=False):
             "reply_to_user": item.reply_to.nickname if item.reply_to else "",
             "parent_id": item.parent_id,
             "parent_anchor": item.parent.anchor if item.parent else "",
-            "parent_comment": clean_html(md.convert(item.parent.content)) if item.parent else "",
+            "parent_comment": clean_html(md.convert(item.parent.content))
+            if item.parent
+            else "",
         }
         if include_location:
-            row.update({
-                "country": item.country,
-                "province": item.province,
-                "city": item.city,
-            })
+            row.update(
+                {
+                    "country": item.country,
+                    "province": item.province,
+                    "city": item.city,
+                }
+            )
         comment_list.append(row)
     return comment_list
 
@@ -164,7 +172,11 @@ def cached_comment_page(target, page_num, page_size, include_location=False):
     key = f"tmp_comment_html:{'1' if include_location else '0'}:{target}"
     cached = cache_get(key)
     if not isinstance(cached, list):
-        comments = Comments.objects.filter(target=target, status=CommentStatus.APPROVED).select_related("user", "reply_to", "parent").order_by("-id")
+        comments = (
+            Comments.objects.filter(target=target, status=CommentStatus.APPROVED)
+            .select_related("user", "reply_to", "parent")
+            .order_by("-id")
+        )
         cached = serialize_comments(comments, include_location=include_location)
         cache.set(key, cached, 3600)
     page, total = paginate(cached, page_num, page_size, page_list=False)
@@ -209,7 +221,11 @@ def submit_comment(request, cleaned_data):
 
         parent_comment = None
         if parent_comment_id:
-            parent_comment = Comments.objects.select_related("user").filter(pk=parent_comment_id, status=CommentStatus.APPROVED).first()
+            parent_comment = (
+                Comments.objects.select_related("user")
+                .filter(pk=parent_comment_id, status=CommentStatus.APPROVED)
+                .first()
+            )
             if not parent_comment:
                 return ERRORCODE.PARAM_ERROR, "回复的评论不存在"
 
@@ -241,7 +257,9 @@ def submit_comment(request, cleaned_data):
         }
 
         if parent_comment:
-            comment_data.update({"parent_id": parent_comment.id, "reply_to": parent_comment.user})
+            comment_data.update(
+                {"parent_id": parent_comment.id, "reply_to": parent_comment.user}
+            )
 
         comment = Comments.objects.create(**comment_data)
         cache.set(rate_key, str(datetime.now()), 60)
@@ -250,7 +268,9 @@ def submit_comment(request, cleaned_data):
             send_pending_notification(comment, review_reason)
             return ERRORCODE.SUCCESS, "评论已提交，审核通过后显示"
 
-        clear_cache(target, f"tmp_comment_html:0:{target}", f"tmp_comment_html:1:{target}")
+        clear_cache(
+            target, f"tmp_comment_html:0:{target}", f"tmp_comment_html:1:{target}"
+        )
 
         if parent_comment:
             send_reply_notification(parent_comment, nickname, content)

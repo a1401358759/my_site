@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 from django.core.paginator import Paginator, EmptyPage, InvalidPage
 
 
@@ -11,8 +9,8 @@ def paginator_page_list(number, page_range):
     if number <= 4:
         return page_range[0:PAGE_SHOW]
     if (len(page_range) - number) < 4:
-        return page_range[(len(page_range) - PAGE_SHOW):len(page_range)]
-    return page_range[(number - 4):(number + 3)]
+        return page_range[(len(page_range) - PAGE_SHOW) : len(page_range)]
+    return page_range[(number - 4) : (number + 3)]
 
 
 MAX_PAGE_SIZE = 50
@@ -37,10 +35,14 @@ def paginate(info_list, page_num=1, page_size=10, page_list=True):
         total = paginator.count
         objects = paginator.page(page_num)
         if page_list:
-            objects.page_list = paginator_page_list(page_num, [i for i in paginator.page_range])
+            objects.page_list = paginator_page_list(
+                page_num, [i for i in paginator.page_range]
+            )
     except (EmptyPage, InvalidPage):
         objects = paginator.page(paginator.num_pages)
         if page_list:
-            objects.page_list = paginator_page_list(paginator.num_pages, paginator.page_range)
+            objects.page_list = paginator_page_list(
+                paginator.num_pages, paginator.page_range
+            )
 
     return objects, total

@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 from utils.libs.error.errorcode import CommonError
 
 
