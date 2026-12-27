@@ -25,11 +25,22 @@ def submit_urls_to_baidu():
     logger.info(push_published_urls())
 
 
-@shared_task
-def send_email_task(mail, mail_body):
-    send_client = SendEmailClient()
-    subject = '👉 咚！「杨学峰博客」上有新评论了'
+@shared_task(
+    bind=True,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=300,
+    retry_jitter=True,
+    max_retries=3,
+)
+def send_email_task(self, mail, mail_body, subject=None):
+    subject = subject or '👉 咚！「杨学峰博客」上有新评论了'
     receivers = [mail]
-    result = send_client.send_email(subject, receivers, mail_body)
-    print(result)
-    return result
+    ok, error = SendEmailClient().send_email(subject, receivers, mail_body)
+    if not ok:
+        logger.error(
+            '邮件发送任务失败 receiver={} subject={} error={} retry={}',
+            mail, subject, error, self.request.retries,
+        )
+        raise RuntimeError(f'邮件发送失败: {error}')
+    return True

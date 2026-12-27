@@ -22,6 +22,7 @@ from article.models import (
 )
 from article.constants import CarouselImgType, CommentStatus, EditorKind, BlogStatus
 from article.backends import clear_article_caches, clear_cache
+from article.comments import send_reply_notification
 from manager.forms import (
     SearchBlogForm, AddFriendLinkForm, OperateOwnMessageForm, LoginForm, AddAuthorForm,
     AddMusicForm, AddCarouselForm, OperateBlogForm, ChangePasswordForm, UpdateBlogStatusForm
@@ -743,9 +744,17 @@ def comment_update_status_view(request):
     if not item_ids or status not in valid_statuses:
         return http_response(request, statuscode=ERRORCODE.PARAM_ERROR)
     try:
+        comments_to_approve = []
+        if status == CommentStatus.APPROVED:
+            comments_to_approve = list(Comments.objects.select_related(
+                'user', 'parent__user'
+            ).filter(id__in=item_ids).exclude(status=CommentStatus.APPROVED))
         targets = list(Comments.objects.filter(id__in=item_ids).values_list('target', flat=True).distinct())
         Comments.objects.filter(id__in=item_ids).update(status=status)
         clear_cache(*_comment_cache_keys(targets))
+        for comment in comments_to_approve:
+            if comment.parent_id and comment.parent:
+                send_reply_notification(comment.parent, comment.user.nickname, comment.content)
         return http_response(request, statuscode=ERRORCODE.SUCCESS)
     except Exception as e:
         return http_response(request, statuscode=ERRORCODE.FAILED, msg='操作失败: %s' % e)
