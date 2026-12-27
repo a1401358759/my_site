@@ -13,6 +13,11 @@ services:
       - "9000"
     sysctls:
       - net.core.somaxconn=100
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       - TZ=Asia/Shanghai
       - MYSQL_HOST=mysql
