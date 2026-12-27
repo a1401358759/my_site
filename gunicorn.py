@@ -1,9 +1,11 @@
-import multiprocessing
+import os
 
 bind = "0.0.0.0:9000"  # 绑定ip和端口号
-workers = multiprocessing.cpu_count() * 2 + 1  # 进程数
+workers = int(os.getenv("GUNICORN_WORKERS", "2"))  # 进程数
 worker_class = "gevent"
 worker_connections = 2048
+max_requests = 2000
+max_requests_jitter = 200
 access_log_format = '%(t)s %(p)s %(h)s "%(r)s" %(s)s %(L)s %(b)s %(f)s" "%(a)s"'  # 设置gunicorn访问日志格式，错误日志无法设置
 accesslog = "-"  # 输出到容器标准输出，由 Docker 日志驱动管理
 errorlog = "-"  # 输出到容器标准错误

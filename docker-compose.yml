@@ -34,6 +34,7 @@ services:
       - BAIDU_PUSH_TOKEN=${BAIDU_PUSH_TOKEN}
       - DEBUG=${DEBUG:-False}
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - GUNICORN_WORKERS=${GUNICORN_WORKERS:-2}
     depends_on:
       mysql:
         condition: service_healthy
