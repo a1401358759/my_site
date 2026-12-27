@@ -1,7 +1,8 @@
 from django import forms
 from django.core.exceptions import ValidationError
-from utils.dlibs.forms.validators import email_validator
-from article.constants import EditorKind, BlogStatus, CarouselImgType
+
+from article.constants import BlogStatus, CarouselImgType, EditorKind
+from utils.forms import email_validator
 
 
 class SearchBlogForm(forms.Form):
@@ -32,9 +33,7 @@ class AddFriendLinkForm(forms.Form):
 class AddAuthorForm(forms.Form):
     item_id = forms.IntegerField(required=False)
     name = forms.CharField(label="作者姓名")
-    email = forms.CharField(
-        label="作者邮箱", required=False, validators=[email_validator]
-    )
+    email = forms.CharField(label="作者邮箱", required=False, validators=[email_validator])
     website = forms.CharField(label="个人网站", required=False)
 
 
@@ -71,12 +70,8 @@ class OperateBlogForm(forms.Form):
 
 
 class ChangePasswordForm(forms.Form):
-    old_password = forms.CharField(
-        label="旧密码", max_length=128, widget=forms.PasswordInput()
-    )
-    new_password = forms.CharField(
-        label="新密码", max_length=128, widget=forms.PasswordInput()
-    )
+    old_password = forms.CharField(label="旧密码", max_length=128, widget=forms.PasswordInput())
+    new_password = forms.CharField(label="新密码", max_length=128, widget=forms.PasswordInput())
     confirm_password = forms.CharField(
         label="确认新密码", required=True, max_length=128, widget=forms.PasswordInput()
     )

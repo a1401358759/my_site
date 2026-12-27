@@ -1,6 +1,6 @@
 from django import forms
-from utils.dlibs.forms.base import BaseListForm
-from utils.dlibs.forms.validators import email_validator
+
+from utils.forms import BaseListForm, email_validator
 
 
 class CommentForm(forms.Form):

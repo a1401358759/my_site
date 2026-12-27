@@ -3,16 +3,15 @@ import re
 import django
 
 try:
-    from django.core.urlresolvers import reverse, NoReverseMatch
+    from django.core.urlresolvers import NoReverseMatch, reverse
 except ImportError:  # Django 2 detected :)
-    from django.urls import reverse, NoReverseMatch
-from django.template import Node, Library, TemplateSyntaxError, VariableDoesNotExist
-from django.template.loader import get_template
+    from django.urls import NoReverseMatch, reverse
 from django.conf import settings
 from django.http import QueryDict
+from django.template import Library, Node, TemplateSyntaxError, VariableDoesNotExist
+from django.template.loader import get_template
 from django.utils.html import mark_safe
 from django.utils.translation import gettext_lazy as _
-
 
 # As of django 1.10, template rendering no longer accepts a context, but
 # instead accepts only accepts a dict. Up until django 1.8, a context was
@@ -96,9 +95,9 @@ def get_page_url(
                         current_app=current_app,
                     )
                 except NoReverseMatch:
-                    raise e  # Raise the original exception so the error message doesn't confusingly include something the Developer didn't add to the view name themselves
+                    raise e from None  # Raise the original exception so the error message doesn't confusingly include something the Developer didn't add to the view name themselves
             else:
-                raise e  # We can't determine the project name so just re-throw the exception
+                raise e from None  # We can't determine the project name so just re-throw the exception
 
     else:
         url = ""
@@ -227,9 +226,7 @@ class BootstrapPaginationNode(Node):
         if size is not None:
             size = str(size.lower())
             if size not in ["small", "large"]:
-                raise Exception(
-                    'Optional argument "size" expecting one of "small", or "large"'
-                )
+                raise Exception('Optional argument "size" expecting one of "small", or "large"')
 
         show_prev_next = strToBool(kwargs.get("show_prev_next", "true"))
         previous_label = mark_safe(kwargs.get("previous_label", "&larr;"))
@@ -260,9 +257,7 @@ class BootstrapPaginationNode(Node):
             range_max = page_count
         else:
             if range_length < 1:
-                raise Exception(
-                    'Optional argument "range" expecting integer greater than 0'
-                )
+                raise Exception('Optional argument "range" expecting integer greater than 0')
             elif range_length > page_count:
                 range_length = page_count
 
@@ -548,9 +543,7 @@ def bootstrap_pager(parser, token):
         for bit in bits:
             match = kwarg_re.match(bit)
             if not match:
-                raise TemplateSyntaxError(
-                    "Malformed arguments to bootstrap_pagination pager tag"
-                )
+                raise TemplateSyntaxError("Malformed arguments to bootstrap_pagination pager tag")
             name, value = match.groups()
             kwargs[name] = parser.compile_filter(value)
 

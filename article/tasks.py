@@ -1,10 +1,12 @@
 import os
+
 import requests
-from article.models import Article
-from article.constants import BlogStatus, DOMAIN
 from celery import shared_task
 from loguru import logger
-from utils.send_email import SendEmailClient
+
+from article.constants import DOMAIN, BlogStatus
+from article.models import Article
+from utils.email import SendEmailClient
 
 
 def push_published_urls():

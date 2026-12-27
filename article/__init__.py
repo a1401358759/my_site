@@ -1,4 +1,5 @@
 from os import path
+
 from django.apps import AppConfig
 
 VERBOSE_APP_NAME = "模块管理"

@@ -1,6 +1,6 @@
 from django.urls import path
-from . import views
 
+from . import views
 
 urlpatterns = [
     # 登入登出
@@ -13,9 +13,7 @@ urlpatterns = [
     path("blog-create/", views.blog_create_view, name="blog_create"),
     path("blog-edit/<int:item_id>/", views.blog_edit_view, name="blog_edit"),
     path("blog-del/", views.blog_del_view, name="blog_del"),
-    path(
-        "blog-update-status/", views.blog_update_status_view, name="blog_update_status"
-    ),
+    path("blog-update-status/", views.blog_update_status_view, name="blog_update_status"),
     # 友情链接
     path("friend-links/", views.friend_link_list_view, name="friend_link_list"),
     path("friend-add/", views.add_friend_link_view, name="friend_link_add"),
@@ -30,12 +28,8 @@ urlpatterns = [
         views.classification_list_view,
         name="classification_list",
     ),
-    path(
-        "classification-add/", views.add_classification_view, name="classification_add"
-    ),
-    path(
-        "classification-del/", views.del_classification_view, name="classification_del"
-    ),
+    path("classification-add/", views.add_classification_view, name="classification_add"),
+    path("classification-del/", views.del_classification_view, name="classification_del"),
     # 文章标签
     path("tag-list/", views.tag_list_view, name="tag_list"),
     path("tag-add/", views.add_tag_view, name="tag_add"),

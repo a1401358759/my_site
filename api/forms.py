@@ -1,5 +1,6 @@
 from django import forms
-from utils.dlibs.forms.base import BaseListForm
+
+from utils.forms import BaseListForm
 
 
 class BlogListForm(BaseListForm):

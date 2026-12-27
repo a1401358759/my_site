@@ -1,6 +1,5 @@
 import os
 
-
 # 数据库配置
 MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
 MYSQL_PORT = os.getenv("MYSQL_PORT", "3306")

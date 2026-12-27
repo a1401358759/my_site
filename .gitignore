@@ -12,3 +12,7 @@ celery*
 **/__pycache__
 cert/*
 !cert/.empty
+.venv/
+.venv-py311/
+.ruff_cache/
+.pytest_cache/

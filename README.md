@@ -65,6 +65,8 @@
   <img src="https://img.shields.io/badge/Redis-8.2-DC382D?logo=redis&logoColor=white" />
   <img src="https://img.shields.io/badge/nginx-1.25-009639?logo=nginx&logoColor=white" />
   <img src="https://img.shields.io/badge/jQuery-3.7-0769AD?logo=jquery&logoColor=white" />
+  <img src="https://img.shields.io/badge/uv-0.14-DE5FE9?logo=uv&logoColor=white" />
+  <img src="https://img.shields.io/badge/Ruff-0.17-D7FF64?logo=ruff&logoColor=black" />
 </p>
 
 ## 📁 项目结构
@@ -72,19 +74,33 @@
 ```text
 my_site/
 ├── api/                  # 前后端分离接口（v1）
+│   ├── views/            # home / articles / comments / seo
+│   ├── serializers.py    # 文章、评论、相关文章输出结构
+│   ├── selectors.py      # 查询、筛选、相关文章推荐
+│   └── tests/            # API 测试
 ├── article/              # 文章、分类、标签、评论、归档等核心业务
+│   ├── views/            # 旧版页面、上传、评论接口
+│   ├── caches.py         # 缓存读取、文章归档、统计辅助
+│   ├── comments.py       # 评论提交、审核、通知
+│   └── tests/            # 文章与评论测试
 ├── manager/              # 自研管理后台
+│   ├── views/            # auth / blog / comments / links / taxonomy 等
+│   └── tests/            # 后台测试
 ├── config/               # Celery、公共配置
 ├── my_site/              # Django 配置、路由、WSGI
+│   ├── settings/         # base / dev / prod / test 多环境配置
+│   └── urls.py
 ├── templates/            # 博客、管理后台、简历模板
 ├── static/               # 静态资源
-├── utils/                # 公共工具、日志、异常、发送邮件等
+├── utils/                # 扁平化公共工具（响应、分页、邮件、日志等）
 ├── etc/                  # Dockerfile、nginx 配置
+├── pyproject.toml        # uv 依赖与 Ruff 配置
+├── uv.lock               # uv 锁文件
 ├── docker-compose.yml    # 容器编排
-├── requirements.txt      # Python 依赖
 ├── gunicorn.py           # gunicorn 配置
 ├── supervisor.conf       # supervisor 配置
-└── run.sh                # 容器启动脚本
+├── run.sh                # 容器启动脚本
+└── .github/workflows/    # CI（Ruff + Django 测试）
 ```
 
 ## ⚡ 快速开始
@@ -157,10 +173,10 @@ sudo apt-get update
 sudo apt-get install -y python3-pip default-libmysqlclient-dev pkg-config build-essential redis-server
 ```
 
-2. 安装 Python 依赖
+2. 使用 uv 安装依赖
 
 ```bash
-pip3 install -r requirements.txt
+uv sync
 ```
 
 3. 创建数据库
@@ -182,8 +198,8 @@ export MYSQL_PASSWORD=你的数据库密码
 export REDIS_HOST=127.0.0.1
 export REDIS_PORT=6379
 
-python3 manage.py migrate
-python3 manage.py runserver
+uv run python manage.py migrate
+uv run python manage.py runserver
 ```
 
 启动后访问 `http://127.0.0.1:8000` 是博客首页，`http://127.0.0.1:8000/manager/` 是管理后台。
@@ -204,7 +220,9 @@ supervisord -c supervisor.conf
 
 | 接口 | 说明 |
 | --- | --- |
-| `/api/mysite/v1/home/` | 首页文章分页、分类、标签、归档、轮播、友链、统计 |
+| `/api/mysite/v1/home/` | 首页文章分页、热门文章、分类列表、站点统计 |
+| `/api/mysite/v1/meta/` | 归档/友链/关于/留言页元数据（热门、分类、标签、友链、统计） |
+| `/api/mysite/v1/message/` | 留言板主人寄语 |
 | `/api/mysite/v1/archive/` | 归档时间线 |
 | `/api/mysite/v1/articles/<id>/` | 文章详情、上下篇、相关文章 |
 | `/api/mysite/v1/comments/` | 评论列表与提交 |
@@ -217,6 +235,18 @@ supervisord -c supervisor.conf
 2. 七牛云、邮箱授权码、百度推送 token、`DJANGO_SECRET_KEY` 都通过环境变量配置，不要写进代码；`BAIDU_PUSH_TOKEN` 为空时跳过推送。
 3. 登录会话也存在 Redis 缓存库中，清空 Redis 后管理后台需要重新登录。
 4. 上传图片接口限制单文件不大于 5MB。
+
+## 🧪 测试与检查
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run python manage.py test
+```
+
+- 测试默认自动使用 `my_site.settings.test`（SQLite + 本地内存缓存）
+- 本地开发使用 `my_site.settings.dev`，生产 `DEBUG=False` 时自动使用 `my_site.settings.prod`
+- 可用 `.pre-commit-config.yaml` 启用提交前 Ruff 检查
 
 ## 💰 捐赠与联系
 

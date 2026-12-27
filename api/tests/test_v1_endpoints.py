@@ -14,9 +14,7 @@ class V1ApiTests(TestCase):
         self.classification = Classification.objects.create(name="Python")
         self.tag = Tag.objects.create(name="Django")
 
-    def _create_article(
-        self, title, publish_time, content="content", editor=EditorKind.Markdown
-    ):
+    def _create_article(self, title, publish_time, content="content", editor=EditorKind.Markdown):
         article = Article.objects.create(
             title=title,
             author=self.author,
@@ -35,9 +33,7 @@ class V1ApiTests(TestCase):
         return article
 
     def test_home_feed_supports_year_month_filter(self):
-        april_article = self._create_article(
-            "April Post", datetime(2024, 4, 3, 12, 0, 0)
-        )
+        april_article = self._create_article("April Post", datetime(2024, 4, 3, 12, 0, 0))
         self._create_article("May Post", datetime(2024, 5, 4, 12, 0, 0))
 
         response = self.client.get(
@@ -71,9 +67,7 @@ class V1ApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertEqual(payload["code"], 0)
-        article_item = next(
-            item for item in payload["articles"] if item["blog_id"] == article.id
-        )
+        article_item = next(item for item in payload["articles"] if item["blog_id"] == article.id)
         self.assertIn("summary", article_item)
         self.assertIn("editor", article_item)
         self.assertNotIn("content", article_item)
@@ -95,9 +89,7 @@ class V1ApiTests(TestCase):
 
     def test_home_feed_returns_slim_payload(self):
         self._create_article("Slim Post", datetime(2024, 4, 10, 12, 0, 0))
-        response = self.client.get(
-            "/api/mysite/v1/home/", {"page_num": 1, "page_size": 8}
-        )
+        response = self.client.get("/api/mysite/v1/home/", {"page_num": 1, "page_size": 8})
         payload = response.json()
         self.assertEqual(payload["total"], 1)
         self.assertIn("articles", payload)
@@ -205,9 +197,38 @@ class V1ApiTests(TestCase):
 
         response = self.client.get(f"/api/mysite/v1/articles/{main.id}/")
         related_ids = [item["blog_id"] for item in response.json()["related_articles"]]
-        self.assertEqual(
-            related_ids, [two_tags.id, one_tag.id, same_class.id, unrelated_recent.id]
+        self.assertEqual(related_ids, [two_tags.id, one_tag.id, same_class.id, unrelated_recent.id])
+
+    def test_message_endpoint_handles_empty_and_existing_message(self):
+        empty = self.client.get("/api/mysite/v1/message/")
+        self.assertEqual(empty.status_code, 200)
+        self.assertIsNone(empty.json()["owner_message"])
+
+        from article.models import OwnerMessage
+
+        OwnerMessage.objects.create(summary="简介", message="欢迎留言")
+        response = self.client.get("/api/mysite/v1/message/")
+        payload = response.json()
+        self.assertEqual(payload["code"], 0)
+        self.assertEqual(payload["owner_message"]["message"], "欢迎留言")
+
+    def test_banners_and_blog_list_endpoints(self):
+        from article.constants import CarouselImgType
+        from article.models import CarouselImg
+
+        CarouselImg.objects.create(
+            name="Banner",
+            description="desc",
+            path="https://img.example.com/banner.png",
+            img_type=CarouselImgType.BANNER,
         )
+        self._create_article("List Post", datetime(2024, 4, 10, 12, 0, 0))
+        banners = self.client.get("/api/mysite/get-banners/").json()
+        self.assertEqual(banners["code"], 0)
+        self.assertEqual(banners["banner_list"][0]["name"], "Banner")
+        listing = self.client.get("/api/mysite/blog-list/", {"page_num": 1, "page_size": 5}).json()
+        self.assertEqual(listing["total"], 1)
+        self.assertEqual(listing["blog_list"][0]["title"], "List Post")
 
     def test_comments_v1_endpoint_supports_create_and_list(self):
         article = self._create_article("Comment Target", datetime(2024, 6, 1, 12, 0, 0))

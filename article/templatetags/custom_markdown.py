@@ -1,6 +1,7 @@
 import mistune
 from django import template
 from django.utils.safestring import mark_safe
+
 from article.sanitize import clean_html
 
 register = template.Library()

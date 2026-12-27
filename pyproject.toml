@@ -1,0 +1,52 @@
+[project]
+name = "my-site"
+version = "0.1.0"
+description = "杨学峰博客后端（Django）"
+requires-python = ">=3.14"
+dependencies = [
+    "Django==6.1.4",
+    "Pygments==2.21.1",
+    "requests==2.34.2",
+    "urllib3==2.8.1",
+    "qiniu==7.20.1",
+    "celery==5.7.0",
+    "mistune==3.4.0",
+    "markdown==3.11.5",
+    "django-redis==7.0.0",
+    "redis==8.2.1",
+    "supervisor==4.3.0",
+    "kombu==5.7.0",
+    "mysqlclient==2.3.2",
+    "gunicorn[gevent]==27.0.1",
+    "django-cors-headers==4.9.0",
+    "nh3==0.3.8",
+    "loguru==0.8.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.8",
+]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["static", "templates", "logs", "docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["api", "article", "manager", "my_site", "utils", "config"]
+
+[tool.ruff.lint.per-file-ignores]
+"my_site/settings/*.py" = ["F403", "F405", "E402"]
+"my_site/settings_test.py" = ["F403", "F405"]

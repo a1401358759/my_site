@@ -25,3 +25,6 @@ celery*
 my_site/local_settings.py
 LICENSE
 README.md
+.ruff_cache
+.pre-commit-config.yaml
+.github

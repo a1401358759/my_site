@@ -9,9 +9,7 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddIndex(
             model_name="article",
-            index=models.Index(
-                fields=["status", "publish_time"], name="art_status_pub_idx"
-            ),
+            index=models.Index(fields=["status", "publish_time"], name="art_status_pub_idx"),
         ),
         migrations.AddIndex(
             model_name="article",

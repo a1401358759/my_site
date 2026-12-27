@@ -1,11 +1,14 @@
+from collections import OrderedDict
 from datetime import datetime
+
 from django.db import models
 from django.db.models import Count
 from django.db.models.functions import TruncMonth
 from django.urls import reverse
-from collections import OrderedDict
+
+from utils.models import TimeModelMixin
+
 from .constants import BlogStatus, CarouselImgType, CommentStatus, EditorKind
-from utils.dlibs.models.mixins import TimeModelMixin
 
 
 class Author(TimeModelMixin):
@@ -22,9 +25,7 @@ class Author(TimeModelMixin):
 
 
 class OwnerMessage(models.Model):
-    summary = models.CharField(
-        max_length=100, verbose_name="简介", blank=True, null=True
-    )
+    summary = models.CharField(max_length=100, verbose_name="简介", blank=True, null=True)
     message = models.TextField(verbose_name="寄语", default="")
     editor = models.SmallIntegerField(
         verbose_name="编辑器类型",
@@ -32,9 +33,7 @@ class OwnerMessage(models.Model):
         default=EditorKind.RichText,
     )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
-    last_update = models.DateTimeField(
-        verbose_name="最后修改时间", default=datetime.now
-    )
+    last_update = models.DateTimeField(verbose_name="最后修改时间", default=datetime.now)
 
     def __str__(self):
         return self.message
@@ -106,9 +105,7 @@ class Article(models.Model):  # 文章
     )  # 分类
     content = models.TextField(verbose_name="文章内容", default="")
     publish_time = models.DateTimeField(auto_now_add=True, verbose_name="发表时间")
-    last_update = models.DateTimeField(
-        verbose_name="最后修改时间", default=datetime.now
-    )
+    last_update = models.DateTimeField(verbose_name="最后修改时间", default=datetime.now)
     count = models.IntegerField(
         default=0, verbose_name="文章点击数"
     )  # 文章点击数,但未实现统计文章点击数的功能
@@ -180,15 +177,9 @@ class Links(TimeModelMixin):
 
     name = models.CharField(max_length=50, verbose_name="网站名称")
     link = models.CharField(max_length=100, verbose_name="网站地址")
-    avatar = models.CharField(
-        max_length=100, verbose_name="网站图标", default="", blank=True
-    )
-    desc = models.CharField(
-        max_length=200, verbose_name="网站描述", default="", blank=True
-    )
-    weights = models.SmallIntegerField(
-        default=10, verbose_name="权重", blank=True, null=True
-    )
+    avatar = models.CharField(max_length=100, verbose_name="网站图标", default="", blank=True)
+    desc = models.CharField(max_length=200, verbose_name="网站描述", default="", blank=True)
+    weights = models.SmallIntegerField(default=10, verbose_name="权重", blank=True, null=True)
     email = models.EmailField(verbose_name="联系邮箱", null=True, blank=True)
 
     def __str__(self):
@@ -210,9 +201,7 @@ class CarouselImg(TimeModelMixin):
     link = models.CharField(
         max_length=200, verbose_name="图片外链", default="", null=True, blank=True
     )
-    weights = models.SmallIntegerField(
-        default=10, verbose_name="图片权重", blank=True, null=True
-    )
+    weights = models.SmallIntegerField(default=10, verbose_name="图片权重", blank=True, null=True)
     img_type = models.SmallIntegerField(
         verbose_name="类型",
         choices=CarouselImgType.CHOICES,
@@ -295,9 +284,7 @@ class Comments(TimeModelMixin):
     parent = models.ForeignKey(
         "self", null=True, blank=True, related_name="children", on_delete=models.CASCADE
     )
-    target = models.CharField(
-        max_length=100, blank=True, null=True, db_index=True
-    )  # 唯一标识
+    target = models.CharField(max_length=100, blank=True, null=True, db_index=True)  # 唯一标识
     anchor = models.CharField(max_length=20, blank=True, null=True)
     ip_address = models.CharField(max_length=45, blank=True, null=True)
     country = models.CharField(max_length=20, blank=True, null=True)

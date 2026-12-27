@@ -1,4 +1,5 @@
 from django.core.management.base import BaseCommand
+
 from article.tasks import push_published_urls
 
 
